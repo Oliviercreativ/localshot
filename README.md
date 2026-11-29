@@ -49,19 +49,25 @@ Popup → **« Enregistrer une vidéo »** (Record a video), or `⌥ ⇧ R`. A s
 The video then opens in its own page and shows up in the gallery. MP4 when Chrome supports it
 (plays on iPhone), WebM otherwise.
 
-- The camera bubble only appears in the video when you record the **entire screen**.
+- Camera: when you record the **entire screen**, the bubble is filmed with it. For a tab or a window, the camera is
+  recorded separately and shown over the video; you place, resize or hide it in the Studio, and it is added to the file on export.
 - Computer audio can only be captured for a **Chrome tab** (macOS limitation).
 - **Click effect**: an orange circle appears on every click in web pages open in Chrome
   (not in other apps). This option asks Chrome once for access to pages: it is an **optional**
   permission, used only while recording (the script is removed at the end) and handed back to Chrome
   as soon as you untick the option. You can also remove it manually: right-click the LocalShot icon →
-  "Manage extension" → Site access.
+  "Manage extension" → Site access. The position of each click (nothing else) is kept with the video for the Studio's automatic zooms.
 - The video is kept in memory while recording: about 30 MB per minute.
 
 On a video page:
 
 - **Trim / GIF** (« Découper / GIF »): pick a start and an end, then **trim** the video (the segment is replayed and re-recorded
   in the browser, so it takes as long as the segment; the original is kept) or **export a GIF** (10 fps, 640 px, 20 s max).
+- **Studio**: non-destructive editing, saved as you go. Cut and join clips, change speed, **cut silences** automatically,
+  **zoom** by hand or **automatically on your clicks** (the zoom follows them), **blur** an area during a clip (e-mail, name, figure),
+  add **texts and arrows**, place the **camera** (corner, size, shape, hidden per clip), choose a background,
+  the **format** (as recorded, 16:9, square 1:1, vertical 9:16, with bars or cropped) and **burn in captions**.
+  The export replays the edit in the browser and re-records it: nothing is sent online.
 - **Captions** (« Sous-titres »): automatic transcription, clickable transcript, corrections, export to `.srt` / `.vtt`.
   Choose the service in Settings: **your own Whisper server** (any OpenAI-compatible API such as
   [speaches](https://github.com/speaches-ai/speaches): nothing leaves your machines), **Mistral (Voxtral)**, **OpenAI (Whisper)** or **Groq**.
@@ -99,7 +105,7 @@ The gallery and the side panel can be filtered by **All / Photos / Videos**.
 
 ## Roadmap
 
-- Video: camera bubble for tab recordings too, faster trimming (WebCodecs), annotations on videos
+- Video: faster export (WebCodecs)
 - Chrome Web Store publishing notes: [docs/CHROME-WEB-STORE.md](docs/CHROME-WEB-STORE.md)
 
 ## License

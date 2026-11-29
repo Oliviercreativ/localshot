@@ -35,6 +35,9 @@
         <span class="spacer"></span>
         <button id="split" class="btn" type="button" title="Couper au curseur (S)" data-icon="scissors"><span>Couper ici</span></button>
         <button id="addZoom" class="btn" type="button" title="Ajouter un zoom au curseur (Z)" data-icon="zoom"><span>Zoom</span></button>
+        <button id="addBlur" class="btn" type="button" title="Flouter une zone au curseur (B)" data-icon="blur"><span>Flou</span></button>
+        <button id="addText" class="btn" type="button" title="Ajouter un texte au curseur (T)" data-icon="text"><span>Texte</span></button>
+        <button id="addArrow" class="btn" type="button" title="Ajouter une flèche au curseur (F)" data-icon="arrow"><span>Flèche</span></button>
         <button id="shot" class="btn" type="button" title="Enregistrer l'image affichée dans la galerie (C)" data-icon="camera"><span>Capture d'écran</span></button>
       </div>
     </section>
@@ -58,14 +61,82 @@
             <button id="joinPrev" class="btn" type="button" data-icon="link"><span>Recoller au précédent</span></button>
             <button id="joinNext" class="btn" type="button" data-icon="link"><span>Recoller au suivant</span></button>
           </div>
+          <label id="segCamField" class="st-check st-gap" hidden><input id="segCam" type="checkbox"> Caméra visible sur ce passage</label>
         </div>
         <div id="zoomTools" hidden>
           <label class="st-field">Zoom <span id="scaleVal" class="muted"></span>
             <input id="scale" type="range" min="1.2" max="3" step="0.1">
           </label>
           <p class="muted st-small">Cliquez sur l'aperçu pour choisir la zone à agrandir.</p>
+          <p id="followHint" class="muted st-small" hidden>Ce zoom suit vos clics. Un clic sur l'aperçu le fixe à un seul endroit.</p>
           <button id="delZoom" class="btn danger" type="button" data-icon="trash"><span>Supprimer ce zoom</span></button>
         </div>
+        <div id="layerTools" hidden>
+          <div id="noteFields">
+            <label id="noteTextField" class="st-field">Texte
+              <textarea id="noteText" rows="2" maxlength="200"></textarea>
+            </label>
+            <div class="st-field">Couleur
+              <div id="noteColors" class="st-colors" role="radiogroup" aria-label="Couleur"></div>
+            </div>
+            <label class="st-field">Taille
+              <input id="noteSize" type="range" min="0.6" max="2" step="0.1">
+            </label>
+          </div>
+          <p class="muted st-small">Glissez le bloc sur la timeline pour choisir quand il apparaît, et ses bords pour sa durée.</p>
+          <button id="delLayer" class="btn danger" type="button" data-icon="trash"><span>Supprimer</span></button>
+        </div>
+      </section>
+
+      <section class="st-card">
+        <h2>Montage automatique</h2>
+        <button id="autoZoom" class="btn st-wide" type="button" data-icon="zoom"><span>Zoomer sur les clics</span></button>
+        <p id="autoHint" class="muted st-small"></p>
+        <button id="cutSil" class="btn st-wide" type="button" data-icon="scissors"><span>Couper les silences</span></button>
+        <p class="muted st-small">Les blancs de plus de 0,7 s sont retirés. Tout s'annule avec ⌘Z.</p>
+      </section>
+
+      <section id="camCard" class="st-card" hidden>
+        <h2>Caméra</h2>
+        <label class="st-check st-gap"><input id="camOn" type="checkbox"> Afficher la caméra</label>
+        <label class="st-field">Position
+          <select id="camPos">
+            <option value="bl">En bas à gauche</option>
+            <option value="br">En bas à droite</option>
+            <option value="tl">En haut à gauche</option>
+            <option value="tr">En haut à droite</option>
+          </select>
+        </label>
+        <label class="st-field">Taille <span id="camSizeVal" class="muted"></span>
+          <input id="camSize" type="range" min="0.12" max="0.45" step="0.01">
+        </label>
+        <label class="st-field">Forme
+          <select id="camShape">
+            <option value="circle">Ronde</option>
+            <option value="rounded">Carrée, coins arrondis</option>
+          </select>
+        </label>
+        <p class="muted st-small">Pour la masquer sur un passage, sélectionnez-le sur la timeline.</p>
+      </section>
+
+      <section class="st-card">
+        <h2>Format</h2>
+        <label class="st-field">Image
+          <select id="aspect">
+            <option value="auto">Comme la vidéo</option>
+            <option value="16:9">Paysage 16:9</option>
+            <option value="1:1">Carré 1:1</option>
+            <option value="9:16">Vertical 9:16</option>
+          </select>
+        </label>
+        <label id="fitField" class="st-field">Cadrage
+          <select id="fit">
+            <option value="fit">Toute la vidéo, avec des bandes</option>
+            <option value="fill">Remplir l'image (recadre, suit les zooms)</option>
+          </select>
+        </label>
+        <label class="st-check"><input id="subs" type="checkbox"> Incruster les sous-titres</label>
+        <p id="subsHint" class="muted st-small st-gap" hidden>Créez d'abord les sous-titres dans la visionneuse (bouton « Sous-titres »).</p>
       </section>
 
       <section class="st-card">
@@ -85,7 +156,7 @@
       <section class="st-card st-help">
         <h2>Raccourcis</h2>
         <p>Pour recoller deux passages, cliquez sur le rond orange de la coupe.</p>
-        <p><kbd>Espace</kbd> lecture · <kbd>S</kbd> couper · <kbd>Z</kbd> zoom · <kbd>C</kbd> capture · <kbd>Suppr</kbd> supprimer · <kbd>←</kbd> <kbd>→</kbd> 1 s</p>
+        <p><kbd>Espace</kbd> lecture · <kbd>S</kbd> couper · <kbd>Z</kbd> zoom · <kbd>B</kbd> flou · <kbd>T</kbd> texte · <kbd>F</kbd> flèche · <kbd>C</kbd> capture · <kbd>Suppr</kbd> supprimer · <kbd>←</kbd> <kbd>→</kbd> 1 s</p>
       </section>
     </aside>
   </main>
@@ -98,9 +169,17 @@
         <canvas id="wave" class="st-wave" aria-hidden="true"></canvas>
         <div id="segs" class="st-segs"></div>
       </div>
-      <div class="st-track st-track-zoom">
+      <div class="st-track st-track-layer">
         <span class="st-track-label">Zooms</span>
-        <div id="zooms" class="st-zooms"></div>
+        <div id="zooms" class="st-layer"></div>
+      </div>
+      <div class="st-track st-track-layer">
+        <span class="st-track-label">Flous</span>
+        <div id="blurs" class="st-layer"></div>
+      </div>
+      <div class="st-track st-track-layer">
+        <span class="st-track-label">Textes</span>
+        <div id="notes" class="st-layer"></div>
       </div>
       <div id="playhead" class="st-playhead" aria-hidden="true"></div>
     </div>

@@ -19,6 +19,8 @@ const P = {
   laser: `<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" ${FILL}/>`,
   pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   arrow: '<path d="M7 17 17 7M8 7h9v9"/>',
+  blur: '<rect x="3" y="3" width="18" height="18" rx="3" stroke-dasharray="3 3"/><circle cx="12" cy="12" r="3.5"/>',
+  text: '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>',
   rect: '<rect x="4" y="5" width="16" height="14" rx="2"/>',
   step: '<circle cx="12" cy="12" r="9"/><path d="M10.5 9.5 12.5 8v8"/>',
   mark: '<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>',

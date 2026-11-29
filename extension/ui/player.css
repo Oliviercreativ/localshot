@@ -83,3 +83,7 @@
   text-align: center; pointer-events: none; transition: bottom .25s; }
 .lsp.is-idle .lsp-cap { bottom: 18px; }
 .lsp-cc[aria-pressed="true"] { color: var(--lsp-accent); }
+
+/* Caméra enregistrée à part (visionneuse), avant l'export du Studio. */
+.cam-overlay { position: absolute; left: 3%; bottom: 64px; width: 18%; aspect-ratio: 1; border-radius: 50%; object-fit: cover; transform: scaleX(-1); border: 3px solid #fff; box-shadow: 0 6px 18px rgba(15,23,42,.45); pointer-events: none; z-index: 2; background: #0f172a; }
+.cam-overlay[hidden] { display: none; }

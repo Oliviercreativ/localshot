@@ -156,6 +156,14 @@ let display, mic, cam, audioCtx, recorder, vTrack;
 let recAudio = [], cdN = 0;
 let chunks = [], startedAt = 0, pausedAt = 0, pausedTotal = 0, duration = 0, discard = false;
 let thumb = null, size = { width: 0, height: 0 }, tick;
+// Clics (zooms automatiques du Studio) et caméra enregistrée à part (modifiable dans le Studio).
+let surface = '', clicks = [], camRec = null, camChunks = [], camDone = null;
+const CAM_MIME = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t));
+function addClick(m) {
+  const [x, y] = surface === 'monitor' ? [m.sx, m.sy] : surface === 'window' ? [m.wx, m.wy] : [m.cx, m.cy];
+  if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) return;
+  clicks.push({ t: Math.round(elapsed()) / 1000, x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000 });
+}
 
 const elapsed = () => (!startedAt ? 0 : (state === 'paused' ? pausedAt : performance.now()) - startedAt - pausedTotal);
 const fmtTime = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -321,9 +329,10 @@ async function start() {
   vTrack = display.getVideoTracks()[0];
   const st = vTrack.getSettings();
   size = { width: st.width || 0, height: st.height || 0 };
+  surface = st.displaySurface || 'browser';
   vTrack.addEventListener('ended', stop); // bouton « Arrêter le partage » de Chrome
-  if (cam && st.displaySurface && st.displaySurface !== 'monitor') {
-    $('liveHint').textContent = `${$('liveHint').textContent} La bulle caméra n'apparaît dans la vidéo que si vous enregistrez l'écran entier.`.trim();
+  if (cam && surface !== 'monitor') {
+    $('liveHint').textContent = `${$('liveHint').textContent} La caméra est enregistrée à part : vous la placerez dans le Studio.`.trim();
   }
 
   // Mixage : son de l'onglet + micro
@@ -384,6 +393,17 @@ async function begin() {
   recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   recorder.onstop = finish;
   recorder.start(1000);
+  clicks = [];
+  // Écran entier : la bulle est déjà filmée. Sinon, la caméra est enregistrée à part pour le Studio.
+  camRec = null; camChunks = [];
+  if (cam && surface !== 'monitor' && CAM_MIME) {
+    try {
+      camRec = new MediaRecorder(cam, { mimeType: CAM_MIME, videoBitsPerSecond: 1_500_000 });
+      camRec.ondataavailable = (e) => e.data.size && camChunks.push(e.data);
+      camDone = new Promise((r) => (camRec.onstop = r));
+      camRec.start(1000);
+    } catch (e) { console.warn('LocalShot caméra :', e); camRec = null; }
+  }
   startedAt = performance.now();
   pausedTotal = 0;
   state = 'recording';
@@ -420,6 +440,7 @@ function update() {
 function togglePause() {
   if (state === 'recording') {
     recorder.pause();
+    if (camRec?.state === 'recording') camRec.pause();
     pausedAt = performance.now();
     state = 'paused';
     setIcon($('pause'), 'play', 'Reprendre');
@@ -429,6 +450,7 @@ function togglePause() {
   } else if (state === 'paused') {
     pausedTotal += performance.now() - pausedAt;
     recorder.resume();
+    if (camRec?.state === 'paused') camRec.resume();
     state = 'recording';
     setIcon($('pause'), 'pause', 'Pause');
     renderLive();
@@ -444,6 +466,7 @@ function stop() {
     clearInterval(tick);
     if (!discard) show('saving');
     renderBar();
+    if (camRec && camRec.state !== 'inactive') camRec.stop();
     recorder.stop(); // → finish()
   } else if (state === 'countdown' || state === 'ready') {
     state = 'idle';
@@ -468,12 +491,15 @@ function cleanup() {
 }
 
 async function finish() {
+  if (camRec) await Promise.race([camDone, new Promise((r) => setTimeout(r, 3000))]);
   cleanup();
   closeBubble();
   if (discard) return window.close();
   const type = MIME.split(';')[0];
   const blob = new Blob(chunks, { type });
   chunks = [];
+  const camBlob = camChunks.length ? new Blob(camChunks, { type: CAM_MIME.split(';')[0] }) : null;
+  camChunks = []; camRec = null;
   const createdAt = new Date();
   const rec = {
     id: newId(),
@@ -489,6 +515,8 @@ async function finish() {
     createdAt: createdAt.toISOString(),
     blob,
     thumb,
+    ...(clicks.length ? { clicks } : {}),
+    ...(camBlob ? { cam: camBlob } : {}),
   };
   try {
     await addCapture(rec);
@@ -522,7 +550,8 @@ async function grabThumb() {
 
 // ---------- Pilotage depuis le popup, le raccourci ou le service worker ----------
 chrome.runtime.onMessage.addListener((msg, _sender, send) => {
-  if (msg?.type === 'rec-status') send(status());
+  if (msg?.type === 'ls-click') { if (state === 'recording' && _sender.tab?.active) addClick(msg); }
+  else if (msg?.type === 'rec-status') send(status());
   else if (msg?.type === 'rec-main') mainAction();
   else if (msg?.type === 'rec-cancel') cancelRec();
   else if (msg?.type === 'rec-detach') detach();

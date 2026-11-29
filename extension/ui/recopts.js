@@ -6,9 +6,9 @@ const KEY = 'rec-prefs';
 const PAGES = { origins: ['http://*/*', 'https://*/*'] };
 const OPTS = [
   ['mic', 'mic', 'Micro', 'Votre voix'],
-  ['cam', 'video', 'Caméra', 'Bulle ronde, visible si vous enregistrez l\'écran entier'],
+  ['cam', 'video', 'Caméra', 'Bulle ronde, à placer et régler dans le Studio'],
   ['sys', 'speaker', 'Son de l\'onglet', 'Le son de la page enregistrée'],
-  ['clicks', 'click', 'Effet de clic', 'Un cercle orange à chaque clic'],
+  ['clicks', 'click', 'Effet de clic', 'Un cercle orange à chaque clic, et les zooms automatiques du Studio'],
 ];
 
 // Popup seulement : piloter l'enregistrement depuis le panneau latéral plutôt que depuis le lecteur flottant.

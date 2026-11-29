@@ -22,6 +22,7 @@ if (!c) {
     $('annotate').hidden = true;
     setupCut(player);
     setupSubs(player);
+    if (c.cam && !c.edit) setupCam(player);
     player.focus({ preventScroll: true });
     $('copyImg').hidden = true;
   } else {
@@ -100,6 +101,28 @@ if (!c) {
   });
 }
 
+// ---------- Caméra enregistrée à part ----------
+// Affichée par-dessus la vidéo, calée sur elle. Elle entre dans le fichier à l'export du Studio.
+function setupCam(player) {
+  const pv = player.video;
+  const cv = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', className: 'cam-overlay' });
+  cv.src = URL.createObjectURL(c.cam);
+  cv.title = 'Caméra : placez-la et réglez-la dans le Studio';
+  player.append(cv);
+  const sync = (force) => {
+    if (cv.readyState < 1) return;
+    if (pv.currentTime >= cv.duration) { cv.hidden = true; return cv.pause(); }
+    cv.hidden = false;
+    if (force || Math.abs(cv.currentTime - pv.currentTime) > 0.3) cv.currentTime = pv.currentTime;
+  };
+  pv.addEventListener('play', () => { sync(true); cv.playbackRate = pv.playbackRate; cv.play().catch(() => {}); });
+  pv.addEventListener('pause', () => { cv.pause(); sync(true); });
+  pv.addEventListener('seeked', () => sync(true));
+  pv.addEventListener('timeupdate', () => sync(false));
+  pv.addEventListener('ratechange', () => (cv.playbackRate = pv.playbackRate));
+  cv.addEventListener('loadedmetadata', () => sync(true));
+}
+
 // ---------- Export MP4, WebM, GIF (vidéos) ----------
 function setupCut(player) {
   const v = player.video;
@@ -111,7 +134,7 @@ function setupCut(player) {
   $('restore').addEventListener('click', async () => {
     if (!confirm('Revenir à la vidéo d\'origine ? Le montage sera perdu.')) return;
     const o = c.original;
-    c = await updateCapture(id, { blob: o, size: o.size, ...(c.originalMeta || {}), original: null, originalMeta: null, edit: null, editSource: null, editedAt: null, savedAt: null });
+    c = await updateCapture(id, { blob: o, size: o.size, ...(c.originalMeta || {}), original: null, originalMeta: null, edit: null, draft: null, editSource: null, editedAt: null, savedAt: null });
     location.reload();
   });
   const dur = () => (Number.isFinite(v.duration) ? v.duration : c.duration || 0);

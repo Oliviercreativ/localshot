@@ -25,7 +25,14 @@ body.studio { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; m
 .st-small { font-size: 12px; margin: 0 0 10px; }
 .st-help p { font-size: 12px; color: var(--muted); margin: 0; line-height: 2; }
 kbd { font: 600 11px ui-monospace, Menlo, monospace; background: #f1f5f9; border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
-#segTools .btn, #zoomTools .btn { width: 100%; justify-content: center; }
+#segTools .btn, #zoomTools .btn, #layerTools .btn, .st-wide { width: 100%; justify-content: center; }
+.st-wide + .st-small { margin-top: 6px; }
+.st-gap { margin-bottom: 12px; }
+.st-field textarea { padding: 7px 8px; border-radius: 8px; border: 1px solid var(--line); font: inherit; font-weight: 500; resize: vertical; }
+.st-colors { display: flex; gap: 6px; }
+.st-color { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; padding: 0; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(15,23,42,.2); }
+.st-color[aria-checked=true] { border-color: var(--accent); box-shadow: 0 0 0 2px #fff inset, inset 0 0 0 1px rgba(15,23,42,.2); }
+.st-transport { flex-wrap: wrap; }
 
 .st-bgs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .st-bg { aspect-ratio: 1; border-radius: 8px; border: 2px solid transparent; cursor: pointer; padding: 0; box-shadow: inset 0 0 0 1px rgba(15,23,42,.12); }
@@ -42,21 +49,25 @@ kbd { font: 600 11px ui-monospace, Menlo, monospace; background: #f1f5f9; border
 .st-track-video { height: 74px; background: #1e293b; cursor: pointer; }
 .st-strip { position: absolute; inset: 0 0 22px 0; width: 100%; height: calc(100% - 22px); opacity: .85; }
 .st-wave { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 22px; }
-.st-segs, .st-zooms { position: absolute; inset: 0; }
+.st-segs, .st-layer { position: absolute; inset: 0; }
 .st-seg { position: absolute; top: 0; bottom: 0; border: 2px solid rgba(255,255,255,.25); border-radius: 6px; background: transparent; padding: 0; cursor: pointer; }
 .st-seg:hover { border-color: rgba(255,255,255,.6); }
 .st-seg.sel { border-color: #f97316; box-shadow: inset 0 0 0 1px #f97316; }
 .st-seg.off { background: repeating-linear-gradient(135deg, rgba(15,23,42,.82) 0 6px, rgba(15,23,42,.66) 6px 12px); border-style: dashed; }
 .st-seg .sp { position: absolute; top: 4px; left: 6px; font: 700 11px ui-monospace, Menlo, monospace; color: #fff; background: #f97316; padding: 1px 5px; border-radius: 4px; }
-.st-seg:focus-visible, .st-zoom:focus-visible { outline: 2px solid #fdba74; outline-offset: 1px; }
+.st-seg:focus-visible, .st-item:focus-visible { outline: 2px solid #fdba74; outline-offset: 1px; }
 .st-handle { position: absolute; top: 0; bottom: 0; width: 12px; margin-left: -6px; cursor: ew-resize; z-index: 2; }
 .st-handle::after { content: ''; position: absolute; left: 4px; top: 22%; bottom: 22%; width: 4px; border-radius: 2px; background: #f97316; }
-.st-track-zoom { height: 30px; margin-top: 6px; background: #1e293b; }
+.st-track-layer { height: 28px; margin-top: 5px; background: #1e293b; }
 .st-track-label { position: absolute; left: 8px; top: 7px; font-size: 11px; color: #64748b; pointer-events: none; }
-.st-zoom { position: absolute; top: 3px; bottom: 3px; border-radius: 6px; border: 0; background: #7c3aed; color: #fff; font: 600 11px -apple-system, system-ui, sans-serif; cursor: grab; padding: 0 8px; overflow: hidden; white-space: nowrap; text-align: left; }
-.st-zoom.sel { background: #a855f7; box-shadow: 0 0 0 2px #fff; }
-.st-zoom .zh { position: absolute; top: 0; bottom: 0; width: 8px; cursor: ew-resize; }
-.st-zoom .zh.l { left: 0; } .st-zoom .zh.r { right: 0; }
+.st-item { position: absolute; top: 3px; bottom: 3px; border-radius: 6px; border: 0; color: #fff; font: 600 11px -apple-system, system-ui, sans-serif; cursor: grab; padding: 0 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; display: flex; align-items: center; gap: 4px; }
+.st-item .ico { width: 13px; height: 13px; flex: none; }
+.st-item.sel { box-shadow: 0 0 0 2px #fff; }
+.st-zoom { background: #7c3aed; } .st-zoom.sel { background: #a855f7; }
+.st-blur { background: #0369a1; } .st-blur.sel { background: #0ea5e9; }
+.st-note { background: #c2410c; } .st-note.sel { background: #f97316; }
+.st-item .zh { position: absolute; top: 0; bottom: 0; width: 8px; cursor: ew-resize; }
+.st-item .zh.l { left: 0; } .st-item .zh.r { right: 0; }
 .st-playhead { position: absolute; top: -18px; bottom: 0; width: 2px; margin-left: -1px; background: #fff; pointer-events: none; z-index: 3; }
 .st-playhead::before { content: ''; position: absolute; top: 0; left: -5px; border: 6px solid transparent; border-top-color: #fff; }
 
