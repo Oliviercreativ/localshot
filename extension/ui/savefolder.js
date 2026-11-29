@@ -3,6 +3,8 @@
 //  - « downloads » : un sous-dossier de Téléchargements (API chrome.downloads, aucune autorisation à donner) ;
 //  - « folder »    : n'importe quel dossier choisi par l'utilisateur (File System Access API).
 // Le choix du dossier est mémorisé dans IndexedDB ; Chrome peut redemander l'accès après un redémarrage.
+import { updateCapture } from '../db.js';
+
 const CONF_KEY = 'save-conf';
 const DB = 'localshot-settings';
 const STORE = 'kv';
@@ -78,34 +80,70 @@ async function uniqueFile(dir, name) {
 }
 
 /**
- * Enregistre une capture sur l'ordinateur selon le réglage.
+ * Enregistre un fichier sur l'ordinateur selon le réglage.
  * interactive = true seulement dans un clic : Chrome peut alors redemander l'accès au dossier.
- * Renvoie { where } en cas de succès, ou { needsAccess: true } si l'accès au dossier doit être redonné par un clic.
+ * replace : fichier déjà écrit pour cette capture (c.savedFile), réécrit à sa place au lieu d'en créer un autre.
+ * Renvoie { where, file } en cas de succès, ou { needsAccess: true } si l'accès au dossier doit être redonné par un clic.
  */
-export async function saveToComputer(c, { interactive = false, fallback = false } = {}) {
+export async function saveToComputer(c, { interactive = false, fallback = false, replace = null } = {}) {
   const conf = saveConf();
   if (conf.mode === 'folder') {
     const st = await folderAccess(interactive);
-    if (st === 'missing') return downloadsSave(c, conf);
+    if (st === 'missing') return downloadsSave(c, conf, replace);
     // fallback : accès au dossier perdu (clic trop ancien après une conversion) → Téléchargements.
-    if (st !== 'granted') return fallback ? downloadsSave(c, conf) : { needsAccess: true, folderName: conf.folderName };
+    if (st !== 'granted') return fallback ? downloadsSave(c, conf, replace) : { needsAccess: true, folderName: conf.folderName };
     const dir = await getFolderHandle();
-    const fh = await uniqueFile(dir, baseName(c));
-    const w = await fh.createWritable();
+    let fh = replace?.handle && (await dir.resolve(replace.handle).catch(() => null))?.length === 1 ? replace.handle : null;
+    let w = fh && (await fh.createWritable().catch(() => null));
+    if (!w) {
+      if (replace) await removeFile(replace);
+      fh = await uniqueFile(dir, baseName(c));
+      w = await fh.createWritable();
+    }
     await w.write(c.blob);
     await w.close();
-    return { where: `dossier « ${dir.name} »` };
+    return { where: `dossier « ${dir.name} »`, file: { handle: fh } };
   }
-  return downloadsSave(c, conf);
+  return downloadsSave(c, conf, replace);
 }
 
-async function downloadsSave(c, conf) {
+async function downloadsSave(c, conf, replace) {
+  if (replace) await removeFile(replace);
   const url = URL.createObjectURL(c.blob);
+  let id;
   try {
     const sub = conf.sub ? `${conf.sub}/` : '';
-    await chrome.downloads.download({ url, filename: sub + baseName(c), conflictAction: 'uniquify' });
+    id = await chrome.downloads.download({ url, filename: sub + baseName(c), conflictAction: 'uniquify' });
   } finally {
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
-  return { where: `Téléchargements${conf.sub ? '/' + conf.sub : ''}` };
+  return { where: `Téléchargements${conf.sub ? '/' + conf.sub : ''}`, file: { downloadId: id } };
+}
+
+// Efface du disque un fichier écrit par LocalShot. Sans accès au dossier (ou fichier déjà parti), ne fait rien.
+async function removeFile(f) {
+  try {
+    if (f.downloadId != null) {
+      await chrome.downloads.removeFile(f.downloadId).catch(() => {});
+      await chrome.downloads.erase({ id: f.downloadId }).catch(() => {});
+    } else if (f.handle) {
+      const dir = await getFolderHandle();
+      if (dir && (await dir.resolve(f.handle))?.length === 1) await dir.removeEntry(f.handle.name);
+      else if (f.handle.remove) await f.handle.remove();
+    }
+  } catch { /* fichier déjà supprimé ou dossier inaccessible */ }
+}
+
+// Enregistre une capture et retient son fichier : un nouvel enregistrement remplace l'ancien fichier.
+export async function saveCapture(c, opts = {}) {
+  const r = await saveToComputer(c, { ...opts, replace: c.savedFile || null });
+  if (r.where) Object.assign(c, await updateCapture(c.id, { savedAt: new Date().toISOString(), savedFile: r.file }));
+  return r;
+}
+
+// À appeler avant de supprimer une capture (dans le clic) : son fichier part aussi du disque.
+export async function removeCaptureFile(c) {
+  if (!c.savedFile) return;
+  if (c.savedFile.handle) await folderAccess(true).catch(() => {});
+  await removeFile(c.savedFile);
 }

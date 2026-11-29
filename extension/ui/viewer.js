@@ -1,6 +1,6 @@
 import { getCapture, updateCapture, deleteCapture } from '../db.js';
 import { createPlayer } from './player.js';
-import { saveConf, saveToComputer, folderAccess } from './savefolder.js';
+import { saveConf, saveToComputer, saveCapture, removeCaptureFile, folderAccess } from './savefolder.js';
 import { openEditor } from './editor.js';
 import { trimVideo, makeGif } from './videotools.js';
 import { transcribe, transcribeConf, PROVIDERS, toSrt, toVtt } from './transcribe.js';
@@ -73,7 +73,7 @@ if (!c) {
   });
   $('download').addEventListener('click', async () => {
     const r = await download(c).catch((e) => ({ error: e.message }));
-    if (r.where) { c = await updateCapture(id, { savedAt: new Date().toISOString() }); hideSaveBanner(); toast(`Enregistré dans ${r.where}`); }
+    if (r.where) { hideSaveBanner(); toast(`Enregistré dans ${r.where}`); }
     else toast(r.needsAccess ? 'Accès au dossier refusé' : `Enregistrement impossible : ${r.error}`, 'error');
   });
 
@@ -82,8 +82,8 @@ if (!c) {
   const hideSaveBanner = () => (banner.hidden = true);
   async function autoSave(interactive) {
     if (!saveConf().auto || c.savedAt) return;
-    const r = await saveToComputer(c, { interactive }).catch((e) => ({ error: e.message }));
-    if (r.where) { c = await updateCapture(id, { savedAt: new Date().toISOString() }); hideSaveBanner(); if (interactive) toast(`Enregistré dans ${r.where}`); }
+    const r = await saveCapture(c, { interactive }).catch((e) => ({ error: e.message }));
+    if (r.where) { hideSaveBanner(); if (interactive) toast(`Enregistré dans ${r.where}`); }
     else if (r.needsAccess) {
       $('saveBannerText').textContent = `Chrome demande de réautoriser l'accès au dossier « ${r.folderName} » pour y enregistrer cette ${isVideo(c) ? 'vidéo' : 'capture'}.`;
       banner.hidden = false;
@@ -93,7 +93,8 @@ if (!c) {
   autoSave(false);
 
   $('del').addEventListener('click', async () => {
-    if (!confirm(`Supprimer ${isVideo(c) ? 'cette vidéo' : 'cette capture'} ? Cette action est définitive.`)) return;
+    if (!confirm(`Supprimer ${isVideo(c) ? 'cette vidéo' : 'cette capture'} ?${c.savedFile ? ' Son fichier sur l\'ordinateur sera aussi supprimé.' : ''} Cette action est définitive.`)) return;
+    await removeCaptureFile(c);
     await deleteCapture(id);
     location.href = 'gallery.html';
   });

@@ -1,4 +1,4 @@
-import { saveToComputer } from './savefolder.js';
+import { saveCapture } from './savefolder.js';
 // Le partage par serveur a été retiré (0.10) : on oublie l'ancienne adresse et son autorisation réseau,
 // sauf si elle sert aussi aux sous-titres ou si l'effet de clic a l'accès à tous les sites.
 const OLD_SERVER = 'server-conf';
@@ -32,8 +32,9 @@ export const extOf = (c) => (!isVideo(c) ? 'png' : c.mime === 'video/mp4' ? 'mp4
 export const fmtDuration = (sec) => { const s = Math.round(sec || 0); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 // Enregistre sur l'ordinateur selon le réglage « Dossier de sauvegarde » (dans un clic).
+// Un nouvel enregistrement remplace le fichier précédent de la capture.
 // Renvoie { where } ou { needsAccess } (accès au dossier refusé).
-export const download = (c) => saveToComputer(c, { interactive: true });
+export const download = (c) => saveCapture(c, { interactive: true });
 
 let t;
 export function toast(msg, kind = '') {

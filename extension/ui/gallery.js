@@ -1,5 +1,6 @@
 import { listCaptures, deleteCapture } from '../db.js';
 import { restoreFromFolder } from './restore.js';
+import { removeCaptureFile } from './savefolder.js';
 import { h, fmtDate, fmtSize, fmtDuration, isVideo, toast, download } from './common.js';
 import { svg } from './icons.js';
 
@@ -25,7 +26,8 @@ function thumbBox(c) {
 function card(c) {
   const del = h('button', { class: 'card-del', title: 'Supprimer', 'aria-label': 'Supprimer' }, svg('trash'));
   del.addEventListener('click', async () => {
-    if (!confirm(`Supprimer « ${c.title} » ? Cette action est définitive.`)) return;
+    if (!confirm(`Supprimer « ${c.title} » ?${c.savedFile ? ' Son fichier sur l\'ordinateur sera aussi supprimé.' : ''} Cette action est définitive.`)) return;
+    await removeCaptureFile(c);
     await deleteCapture(c.id);
     items = items.filter((x) => x.id !== c.id);
     render();
