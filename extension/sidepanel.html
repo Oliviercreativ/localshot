@@ -44,9 +44,11 @@
   <section id="recCtl" class="rec-ctl" hidden aria-label="Enregistrement vidéo">
     <div class="rc-top">
       <i id="rcDot" class="rc-dot"></i><span id="rcState" aria-live="polite">Prêt</span>
+      <span id="rcMeter" class="meter" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
       <span id="rcTime" class="rc-time" role="timer">0:00</span>
     </div>
     <div class="rc-btns">
+      <button id="rcMute" type="button" class="rc-btn mute" hidden></button>
       <button id="rcMain" type="button" class="rc-btn go"></button>
       <button id="rcStop" type="button" class="rc-btn stop" data-icon="stop"><span>Terminer</span></button>
       <button id="rcCancel" type="button" class="rc-btn"></button>

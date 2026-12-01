@@ -41,10 +41,13 @@ Shortcuts can be changed in `chrome://extensions/shortcuts`.
 Popup → **« Enregistrer une vidéo »** (Record a video), or `⌥ ⇧ R`. A small window opens:
 
 - options for **Microphone**, **Camera** (floating bubble, always on top), **Tab audio** and **Click effect**;
+  with several microphones or cameras, pick the one to use under its option;
 - **Choose what to record**: Chrome asks for a tab, a window or the entire screen;
 - 3-2-1 countdown, then the window minimizes to the Dock;
 - to stop: the ■ button in the bubble, the LocalShot popup, `⌥ ⇧ R`, or Chrome's "Stop sharing".
   Pause is available in the bubble and in the recording window.
+- while recording, live bars show the **microphone level** (to spot a silent mic right away), and a button **mutes the microphone**
+  without stopping (the video keeps a silence instead).
 
 The video then opens in its own page and shows up in the gallery. MP4 when Chrome supports it
 (plays on iPhone), WebM otherwise.
@@ -65,7 +68,7 @@ On a video page:
   in the browser, so it takes as long as the segment; the original is kept) or **export a GIF** (10 fps, 640 px, 20 s max).
 - **Studio**: non-destructive editing, saved as you go. Cut and join clips, change speed, **cut silences** automatically,
   **zoom** by hand or **automatically on your clicks** (the zoom follows them), **blur** an area during a clip (e-mail, name, figure),
-  add **texts and arrows**, place the **camera** (corner, size, shape, hidden per clip), choose a background,
+  add **texts and arrows**, place the **camera** (drag it on the preview or pick a corner, size, shape, hidden per clip), choose a background,
   the **format** (as recorded, 16:9, square 1:1, vertical 9:16, with bars or cropped) and **burn in captions**.
   The export replays the edit in the browser and re-records it: nothing is sent online.
 - **Captions** (« Sous-titres »): automatic transcription, clickable transcript, corrections, export to `.srt` / `.vtt`.

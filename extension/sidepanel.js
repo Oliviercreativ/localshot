@@ -1,10 +1,11 @@
 // Panneau latéral : mêmes actions que le popup, plus les captures récentes, toujours visibles à droite.
 import { listCaptures, CHANGES } from './db.js';
 import { openRecorder, recorderStatus } from './recorder-launch.js';
-import { ACTIVE, fmtTime, DRAW_TOOLS, DRAW_COLORS } from './ui/recbar.js';
+import { ACTIVE, fmtTime, DRAW_TOOLS, DRAW_COLORS, paintMeter } from './ui/recbar.js';
 import { h, fmtDate, fmtDuration, isVideo } from './ui/common.js';
 import { mountRecOptions } from './ui/recopts.js';
 import { svg, setIcon } from './ui/icons.js';
+import { tr } from './ui/i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const page = (p) => chrome.tabs.create({ url: chrome.runtime.getURL(p) });
@@ -96,6 +97,12 @@ async function refreshRecorder() {
   main.classList.toggle('go', state === 'ready');
   main.disabled = state === 'countdown';
   $('rcStop').hidden = state === 'ready' || state === 'countdown';
+  $('rcMeter').hidden = !rec.mic;
+  $('rcMute').hidden = !rec.mic || state === 'countdown';
+  $('rcMute').classList.toggle('off', !!rec.muted);
+  setIcon($('rcMute'), rec.muted ? 'micOff' : 'mic');
+  $('rcMute').title = tr(rec.muted ? 'Réactiver le micro' : 'Couper le micro');
+  $('rcMute').setAttribute('aria-label', $('rcMute').title);
   if (!$('rcCancel').classList.contains('sure')) setIcon($('rcCancel'), 'x', 'Annuler');
   $('rcTools').hidden = !rec.draw || !['recording', 'paused'].includes(state);
   $('rcNote').hidden = !rec.note;
@@ -141,6 +148,13 @@ async function refreshRecorder() {
 
 $('rcMain').addEventListener('click', () => send('rec-main').then(refreshRecorder));
 $('rcStop').addEventListener('click', () => send('rec-stop').then(refreshRecorder));
+$('rcMute').addEventListener('click', () => send('rec-mute').then(refreshRecorder));
+// Niveau du micro, demandé à la fenêtre d'enregistrement quelques fois par seconde.
+setInterval(async () => {
+  if (document.visibilityState !== 'visible' || $('rcMeter').hidden) return;
+  const lv = await chrome.runtime.sendMessage({ type: 'rec-level' }).catch(() => 0);
+  paintMeter($('rcMeter'), +lv || 0);
+}, 120);
 $('rcCancel').addEventListener('click', (e) => {
   const b = e.currentTarget;
   if (rec.state === 'ready' || b.classList.contains('sure')) {

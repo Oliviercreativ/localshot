@@ -36,3 +36,12 @@ html:has(body.rec) { background: #fff; }
 .pl-hint { margin: 10px 0 0; font-size: 12px; color: #cbd5e1; }
 .pl-hint:empty { display: none; }
 .player [hidden] { display: none !important; }
+/* Choix du micro / de la caméra, sous leur case */
+.dev { display: block; width: calc(100% - 42px); margin: -4px 0 10px 42px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; font-size: 12.5px; }
+/* Niveau du micro en direct */
+.meter { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; margin-left: 6px; }
+.meter i { width: 3px; border-radius: 1px; background: rgba(255,255,255,.25); }
+.meter i:nth-child(1) { height: 30%; } .meter i:nth-child(2) { height: 45%; } .meter i:nth-child(3) { height: 60%; } .meter i:nth-child(4) { height: 80%; } .meter i:nth-child(5) { height: 100%; }
+.meter i.on { background: #22c55e; }
+.pl-btn.off { background: #fff; color: #b91c1c; }
+.pl-btn.mute, .rc-btn.mute { flex: 0 0 auto; padding-inline: 11px; }

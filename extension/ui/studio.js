@@ -75,7 +75,7 @@ const BGS = [
 ];
 const fresh = () => ({
   v: 1, segs: [{ start: 0, end: D, speed: 1, on: true }], zooms: [], blurs: [], notes: [],
-  cam: { on: true, pos: 'bl', size: 0.24, shape: 'circle' },
+  cam: { on: true, pos: 'bl', size: 0.24, shape: 'circle', fx: 0, fy: 1 },
   style: { bg: 'none', pad: 0.06, radius: 16, shadow: true, aspect: 'auto', fit: 'fit', subs: false },
 });
 // Projets créés avant les flous, textes, caméra et formats : on complète avec les valeurs par défaut.
@@ -293,12 +293,14 @@ function drawNotes(ctx, g, W, H, t) {
   }
 }
 
-// Bulle caméra : coin, taille et forme choisis dans le Studio ; masquée sur les passages choisis.
-// Place de la bulle à l'instant t (null si elle est masquée).
+// Bulle caméra : coin (ou position libre, glissée sur l'aperçu), taille et forme choisis dans le Studio ;
+// masquée sur les passages choisis. Place de la bulle à l'instant t (null si elle est masquée).
+// En position libre, fx et fy vont de 0 à 1 dans l'espace où la bulle tient entière, quel que soit le format.
 function camBox(W, H, t, cv = camV) {
   if (!cv || !P.cam.on || P.segs[segIndexAt(t)]?.cam === false || t > camD - 0.05) return null;
   const m = Math.min(W, H), d = m * P.cam.size, pad = m * 0.035;
-  return { x: P.cam.pos[1] === 'l' ? pad : W - pad - d, y: P.cam.pos[0] === 't' ? pad : H - pad - d, d, pad };
+  const [fx, fy] = P.cam.pos === 'free' ? [P.cam.fx, P.cam.fy] : [P.cam.pos[1] === 'l' ? 0 : 1, P.cam.pos[0] === 't' ? 0 : 1];
+  return { x: pad + fx * (W - 2 * pad - d), y: pad + fy * (H - 2 * pad - d), d, pad };
 }
 function drawCam(ctx, W, H, cv, t) {
   const box = camBox(W, H, t, cv);
@@ -338,9 +340,10 @@ function drawSubs(ctx, W, H, t, cam) {
   if (!P.style.subs) return;
   // Bulle caméra en bas : les sous-titres se centrent à côté d'elle.
   const box = camBox(W, H, t, cam);
-  const low = box && P.cam.pos[0] === 'b';
-  const x0 = low && P.cam.pos[1] === 'l' ? box.x + box.d + box.pad : 0;
-  const x1 = low && P.cam.pos[1] === 'r' ? box.x - box.pad : W;
+  const low = box && box.y + box.d > H * 0.7;
+  const left = box && box.x + box.d / 2 < W / 2;
+  const x0 = low && left ? box.x + box.d + box.pad : 0;
+  const x1 = low && !left ? box.x - box.pad : W;
   const cxs = (x0 + x1) / 2;
   const q = srcCaps.find((x) => t >= x.start && t < x.end);
   if (!q?.text) return;
@@ -832,6 +835,42 @@ function viewPoint(e, g) {
   const b = view.getBoundingClientRect();
   return toVideo(g, ((e.clientX - b.left) / b.width) * view.width, ((e.clientY - b.top) / b.height) * view.height);
 }
+// La bulle caméra se déplace en la glissant sur l'aperçu ; lâchée près d'un coin, elle s'y range.
+let cdrag = null;
+const viewXY = (e) => { const b = view.getBoundingClientRect(); return [((e.clientX - b.left) / b.width) * view.width, ((e.clientY - b.top) / b.height) * view.height]; };
+const onCam = (x, y) => { const b = camBox(view.width, view.height, v.currentTime); return b && Math.hypot(x - b.x - b.d / 2, y - b.y - b.d / 2) <= b.d / 2 ? b : null; };
+view.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  const [x, y] = viewXY(e), b = onCam(x, y);
+  if (!b) return;
+  e.stopImmediatePropagation();
+  if (playing) stopPlay();
+  cdrag = { dx: x - b.x, dy: y - b.y, pad: b.pad, d: b.d };
+  view.setPointerCapture(e.pointerId);
+  view.style.cursor = 'grabbing';
+});
+view.addEventListener('pointermove', (e) => {
+  const [x, y] = viewXY(e);
+  if (!cdrag) { if (!pdrag) view.style.cursor = onCam(x, y) ? 'grab' : ''; return; }
+  e.stopImmediatePropagation();
+  const { dx, dy, pad, d } = cdrag;
+  P.cam.pos = 'free';
+  P.cam.fx = clamp((x - dx - pad) / (view.width - 2 * pad - d), 0, 1);
+  P.cam.fy = clamp((y - dy - pad) / (view.height - 2 * pad - d), 0, 1);
+  draw();
+});
+const endCam = (e) => {
+  if (!cdrag) return;
+  e.stopImmediatePropagation();
+  cdrag = null;
+  view.style.cursor = '';
+  const near = (f) => (f < 0.06 ? 0 : f > 0.94 ? 1 : null);
+  const cx = near(P.cam.fx), cy = near(P.cam.fy);
+  if (P.cam.pos === 'free' && cx !== null && cy !== null) P.cam.pos = (cy ? 'b' : 't') + (cx ? 'r' : 'l');
+  commit();
+};
+view.addEventListener('pointerup', endCam);
+view.addEventListener('pointercancel', endCam);
 view.addEventListener('pointerdown', (e) => {
   const it = selItem();
   if (!it || sel.kind === 'seg' || e.button !== 0) return;

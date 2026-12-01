@@ -51,12 +51,23 @@ export const BAR_CSS = `
   .sw[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px #f97316}
   .sep{width:1px;height:20px;background:rgba(255,255,255,.2);margin:0 2px}
   .ico{width:1.15em;height:1.15em;flex:none}.ico:not(:last-child){margin-inline-end:.45em}
+  .meter{display:inline-flex;align-items:flex-end;gap:2px;height:13px}
+  .meter i{width:3px;border-radius:1px;background:rgba(255,255,255,.25)}
+  .meter i:nth-child(1){height:30%}.meter i:nth-child(2){height:45%}.meter i:nth-child(3){height:60%}.meter i:nth-child(4){height:80%}.meter i:nth-child(5){height:100%}
+  .meter i.on{background:#22c55e}
+  button.mute.off{background:#fff;color:#b91c1c}
+  button.mute .lbl{display:none}button.mute .ico{margin:0}body.solo .btns button.mute{flex:none;padding-inline:11px}
   [hidden]{display:none!important}`;
 
 export const ACTIVE = ['ready', 'countdown', 'recording', 'paused'];
 // Outils d'annotation pendant l'enregistrement (dessinés sur la page par draw.js).
 export const DRAW_TOOLS = [['laser', 'laser', 'Pointeur'], ['pen', 'pen', 'Stylo'], ['arrow', 'arrow', 'Flèche'], ['rect', 'rect', 'Cadre'], ['step', 'step', 'Numéro'], ['mark', 'mark', 'Surligneur']];
 export const DRAW_COLORS = ['#f97316', '#dc2626', '#2563eb', '#facc15'];
+// Allume les barres d'un niveau de micro (0 à 1). `el` contient 5 <i>.
+export function paintMeter(el, level) {
+  [...el.children].forEach((b, i) => b.classList.toggle('on', level > (i + 0.5) / 5));
+}
+const METER = '<span class="meter" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
 export const fmtTime = (ms) => { const s = Math.floor(Math.max(0, ms) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 // Bouton : icône toujours visible, texte masqué dans la bulle caméra (trop étroite), info-bulle et nom accessible.
@@ -75,19 +86,19 @@ export function setLabel(btn, icon, text) {
  * st = { state, elapsed (ms), count (compte à rebours) }.
  * onMain : Démarrer (état « prêt ») ou Pause / Reprendre ; onStop : Terminer ; onCancel : Annuler (confirmé en deux clics).
  */
-export function mountBar(doc, { cam = false, onMain, onStop, onCancel, onDraw, onClear }) {
+export function mountBar(doc, { cam = false, onMain, onStop, onCancel, onDraw, onClear, onMute, level }) {
   doc.title = 'LocalShot';
   doc.head.append(Object.assign(doc.createElement('style'), { textContent: BAR_CSS }));
   doc.body.className = cam ? 'cam' : 'solo';
   doc.body.innerHTML = (cam ? '<video autoplay muted playsinline></video><div class="cd" hidden></div>' : '') +
     (cam
-      ? '<div class="bar" hidden><span class="st top" role="timer"><span class="dot"></span><span class="t">0:00</span></span>' +
-        '<button class="main"></button><button class="stop"></button><button class="x"></button></div>'
-      : '<div class="bar" hidden><div class="top"><span class="dot"></span><span class="lab"></span><span class="t" role="timer">0:00</span></div>' +
-        '<div class="btns"><button class="main"></button><button class="stop"></button><button class="x"></button></div></div>') +
+      ? '<div class="bar" hidden><span class="st top" role="timer"><span class="dot"></span><span class="t">0:00</span>' + METER + '</span>' +
+        '<button class="mute" hidden></button><button class="main"></button><button class="stop"></button><button class="x"></button></div>'
+      : '<div class="bar" hidden><div class="top"><span class="dot"></span><span class="lab"></span>' + METER + '<span class="t" role="timer">0:00</span></div>' +
+        '<div class="btns"><button class="mute" hidden></button><button class="main"></button><button class="stop"></button><button class="x"></button></div></div>') +
     '<div class="tools" hidden></div><div class="note" role="status" hidden></div>';
   const q = (sel) => doc.querySelector(sel);
-  const ui = { lab: q('.lab'), video: q('video'), cd: q('.cd'), bar: q('.bar'), dot: q('.dot'), t: q('.t'), main: q('.main'), stop: q('.stop'), x: q('.x'), tools: q('.tools'), note: q('.note') };
+  const ui = { lab: q('.lab'), video: q('video'), cd: q('.cd'), bar: q('.bar'), dot: q('.dot'), t: q('.t'), main: q('.main'), mute: q('.mute'), meter: q('.meter'), stop: q('.stop'), x: q('.x'), tools: q('.tools'), note: q('.note') };
   // Outils : un clic sur l'outil actif arrête de dessiner (la page redevient cliquable).
   const mk = (cls, text, label, fn) => {
     const b = doc.createElement('button');
@@ -118,6 +129,14 @@ export function mountBar(doc, { cam = false, onMain, onStop, onCancel, onDraw, o
 
   ui.main.addEventListener('click', () => onMain(last.state));
   ui.stop.addEventListener('click', () => onStop());
+  ui.mute.addEventListener('click', () => onMute?.());
+  // Niveau du micro : redessiné par la fenêtre flottante elle-même (toujours visible, donc jamais ralentie).
+  const win = doc.defaultView;
+  const loop = () => {
+    if (!ui.meter.hidden && level) paintMeter(ui.meter, level());
+    win.requestAnimationFrame(loop);
+  };
+  win.requestAnimationFrame(loop);
   // Annuler en deux clics : les boîtes de dialogue ne s'affichent pas dans une fenêtre flottante.
   ui.x.addEventListener('click', () => {
     if (last.state === 'ready' || ui.x.classList.contains('sure')) {
@@ -157,6 +176,10 @@ export function mountBar(doc, { cam = false, onMain, onStop, onCancel, onDraw, o
     if (state === 'ready' || state === 'countdown') setLabel(ui.main, 'record', tr('Démarrer'));
     else if (state === 'paused') setLabel(ui.main, 'play', tr('Reprendre'));
     else setLabel(ui.main, 'pause', tr('Pause'));
+    ui.meter.hidden = !st.mic;
+    ui.mute.hidden = !st.mic || state === 'countdown';
+    ui.mute.className = st.muted ? 'mute off' : 'mute';
+    setLabel(ui.mute, st.muted ? 'micOff' : 'mic', tr(st.muted ? 'Réactiver le micro' : 'Couper le micro'));
     ui.stop.className = 'stop';
     ui.stop.hidden = state === 'ready' || state === 'countdown';
     setLabel(ui.stop, 'stop', tr('Terminer'));

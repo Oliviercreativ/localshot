@@ -16,6 +16,26 @@ const PANEL = ['panel', 'dock', 'Commandes dans le panneau latéral', 'Démarrer
 
 export const readPrefs = () => ({ mic: true, sys: true, clicks: false, cam: false, panel: false, ...JSON.parse(localStorage.getItem(KEY) || '{}') });
 
+// Choix du micro ou de la caméra. Chrome ne donne le nom des appareils qu'une fois l'accès accordé :
+// la liste reste masquée tant qu'il n'y a pas au moins deux appareils nommés.
+export function deviceSelect(kind, key, cls) {
+  const sel = Object.assign(document.createElement('select'), { className: cls, hidden: true });
+  sel.setAttribute('aria-label', kind === 'audioinput' ? 'Micro utilisé' : 'Caméra utilisée');
+  const fill = async () => {
+    const all = await navigator.mediaDevices?.enumerateDevices().catch(() => []) || [];
+    const list = all.filter((d) => d.kind === kind && d.label && !['default', 'communications'].includes(d.deviceId));
+    const cur = readPrefs()[key] || '';
+    sel.replaceChildren(new Option('Appareil par défaut', ''), ...list.map((d) => new Option(d.label, d.deviceId)));
+    sel.value = list.some((d) => d.deviceId === cur) ? cur : '';
+    sel.hidden = list.length < 2;
+  };
+  sel.addEventListener('change', () => localStorage.setItem(KEY, JSON.stringify({ ...readPrefs(), [key]: sel.value })));
+  navigator.mediaDevices?.addEventListener('devicechange', fill);
+  fill();
+  sel.refresh = fill;
+  return sel;
+}
+
 /** Monte les cases à cocher dans `box`. onError(message) si Chrome refuse l'accès aux pages (effet de clic). */
 export function mountRecOptions(box, { onError = () => {}, panel = false } = {}) {
   const prefs = readPrefs();
@@ -30,6 +50,7 @@ export function mountRecOptions(box, { onError = () => {}, panel = false } = {})
     txt.append(Object.assign(document.createElement('b'), { textContent: name }), Object.assign(document.createElement('small'), { textContent: hint }));
     label.append(input, svg(icon), txt);
     box.append(label);
+    if (id === 'mic' || id === 'cam') box.append(deviceSelect(id === 'mic' ? 'audioinput' : 'videoinput', `${id}Id`, 'ro-dev'));
   }
   const save = () => localStorage.setItem(KEY, JSON.stringify({ ...readPrefs(), ...Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.checked])) }));
   // L'effet de clic n'est coché que si Chrome a donné l'accès aux pages.

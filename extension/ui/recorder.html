@@ -28,11 +28,12 @@
   </section>
 
   <section id="live" class="player" hidden>
-    <div class="pl-top"><i id="liveDot" class="pl-dot"></i><span id="liveState">Enregistrement en cours</span><span id="timer" class="timer" role="timer">0:00</span></div>
+    <div class="pl-top"><i id="liveDot" class="pl-dot"></i><span id="liveState">Enregistrement en cours</span><span id="meter" class="meter" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="timer" class="timer" role="timer">0:00</span></div>
     <div id="count" class="count" hidden></div>
     <div class="live-actions">
       <button id="go" class="pl-btn go" hidden data-icon="record"><span>Démarrer</span></button>
       <button id="pause" class="pl-btn" data-icon="pause"><span>Pause</span></button>
+      <button id="mute" class="pl-btn mute" hidden></button>
       <button id="stop" class="pl-btn stop" data-icon="stop"><span>Terminer</span></button>
       <button id="cancel" class="pl-btn" data-icon="x"><span>Annuler</span></button>
     </div>

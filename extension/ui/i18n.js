@@ -188,6 +188,10 @@ const DICT = {
   'Incruster les sous-titres': 'Burn in captions', 'Créez d\'abord les sous-titres dans la visionneuse (bouton « Sous-titres »).': 'First create captions in the viewer (“Captions” button).',
   'Caméra : placez-la et réglez-la dans le Studio': 'Camera: place and adjust it in the Studio',
   'La caméra est enregistrée à part : vous la placerez dans le Studio.': 'The camera is recorded separately: you will place it in the Studio.',
+  // Appareils, niveau du micro, micro coupé, caméra libre
+  'Appareil par défaut': 'Default device', 'Micro utilisé': 'Microphone used', 'Caméra utilisée': 'Camera used',
+  'Couper le micro': 'Mute microphone', 'Réactiver le micro': 'Unmute microphone',
+  'Position libre': 'Free position', "Ou glissez la bulle sur l'aperçu.": 'Or drag the bubble on the preview.',
 };
 // Messages avec des parties variables.
 const PATTERNS = [

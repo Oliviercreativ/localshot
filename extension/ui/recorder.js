@@ -1,9 +1,10 @@
 // Enregistreur vidéo façon Loom : tout se passe dans cette fenêtre de l'extension.
 // getDisplayMedia (choix onglet / fenêtre / écran) + micro + bulle caméra → MediaRecorder → IndexedDB.
 import { addCapture, newId } from '../db.js';
-import { EN } from './i18n.js';
-import { mountBar, ACTIVE } from './recbar.js';
+import { EN, tr } from './i18n.js';
+import { mountBar, ACTIVE, paintMeter } from './recbar.js';
 import { setIcon } from './icons.js';
+import { deviceSelect, readPrefs } from './recopts.js';
 
 const $ = (id) => document.getElementById(id);
 const MIME = [
@@ -23,7 +24,15 @@ const AUTO = new URLSearchParams(location.search).has('auto'); // lancé depuis 
 $('mic').checked = prefs.mic;
 $('sys').checked = prefs.sys;
 $('cam').checked = AUTO && prefs.cam; // la caméra s'ouvre au clic sur « Choisir quoi enregistrer »
-const savePrefs = () => localStorage.setItem('rec-prefs', JSON.stringify({ mic: $('mic').checked, sys: $('sys').checked, clicks: $('clicks').checked, cam: $('cam').checked }));
+const savePrefs = () => localStorage.setItem('rec-prefs', JSON.stringify({ ...readPrefs(), mic: $('mic').checked, sys: $('sys').checked, clicks: $('clicks').checked, cam: $('cam').checked }));
+// Choix du micro et de la caméra, sous leurs cases (visibles dès que Chrome donne le nom des appareils).
+const micSel = deviceSelect('audioinput', 'micId', 'dev');
+const camSel = deviceSelect('videoinput', 'camId', 'dev');
+$('mic').closest('label').after(micSel);
+$('cam').closest('label').after(camSel);
+const pick = (key) => { const id = readPrefs()[key]; return id ? { deviceId: { ideal: id } } : {}; };
+// Autre caméra choisie pendant que la bulle est ouverte : on la remplace.
+camSel.addEventListener('change', () => { if (cam && state === 'idle') { stopCam(true); openBubble(); } });
 $('mic').addEventListener('change', savePrefs);
 $('sys').addEventListener('change', savePrefs);
 
@@ -158,6 +167,35 @@ let chunks = [], startedAt = 0, pausedAt = 0, pausedTotal = 0, duration = 0, dis
 let thumb = null, size = { width: 0, height: 0 }, tick;
 // Clics (zooms automatiques du Studio) et caméra enregistrée à part (modifiable dans le Studio).
 let surface = '', clicks = [], camRec = null, camChunks = [], camDone = null;
+// Niveau du micro (barres en direct) et micro coupé : la vidéo garde un silence à la place de la voix.
+let meterCtx = null, analyser = null, samples = null, muted = false;
+function startMeter() {
+  try {
+    meterCtx = new AudioContext();
+    meterCtx.resume().catch(() => {});
+    analyser = meterCtx.createAnalyser();
+    analyser.fftSize = 1024;
+    samples = new Float32Array(analyser.fftSize);
+    meterCtx.createMediaStreamSource(mic).connect(analyser);
+  } catch (e) { console.warn('LocalShot niveau du micro :', e); analyser = null; }
+}
+// 0 (silence) à 1 (fort), sur une échelle en décibels qui suit l'oreille.
+function micLevel() {
+  if (!analyser || muted) return 0;
+  if (meterCtx.state === 'suspended') meterCtx.resume().catch(() => {});
+  analyser.getFloatTimeDomainData(samples);
+  let sum = 0;
+  for (const x of samples) sum += x * x;
+  const db = 20 * Math.log10(Math.sqrt(sum / samples.length) || 1e-6);
+  return Math.max(0, Math.min(1, (db + 55) / 45));
+}
+function toggleMute() {
+  if (!mic) return;
+  muted = !muted;
+  for (const t of mic.getAudioTracks()) t.enabled = !muted;
+  renderLive();
+  renderBar();
+}
 const CAM_MIME = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t));
 function addClick(m) {
   const [x, y] = surface === 'monitor' ? [m.sx, m.sy] : surface === 'window' ? [m.wx, m.wy] : [m.cx, m.cy];
@@ -177,7 +215,7 @@ function showError(msg) { $('error').textContent = msg; $('error').hidden = !msg
 // ---------- Barre flottante et bulle caméra (Document Picture-in-Picture : toujours au premier plan) ----------
 // Une seule fenêtre flottante : la bulle caméra si elle est cochée, sinon une barre seule (voir recbar.js).
 let pip = null, bar = null, pipCam = false;
-const status = () => ({ state, elapsed: elapsed(), count: cdN, bar: !!pip && !pipCam, draw: drawing, note });
+const status = () => ({ state, elapsed: elapsed(), count: cdN, bar: !!pip && !pipCam, draw: drawing, note, mic: !!mic, muted });
 const renderBar = () => bar?.render(status());
 
 async function openPip(withCam) {
@@ -192,7 +230,7 @@ async function openPip(withCam) {
   }
   pipCam = withCam;
   pip.document.documentElement.lang = EN ? 'en' : 'fr';
-  bar = mountBar(pip.document, { cam: withCam, onMain: mainAction, onStop: stop, onCancel: cancelRec, onDraw: setDraw, onClear: clearDraw });
+  bar = mountBar(pip.document, { cam: withCam, onMain: mainAction, onStop: stop, onCancel: cancelRec, onDraw: setDraw, onClear: clearDraw, onMute: toggleMute, level: micLevel });
   pip.addEventListener('pagehide', () => {
     pip = null; bar = null;
     if (pipCam) stopCam();
@@ -234,7 +272,8 @@ async function openBubble() {
   showError('');
   await openPip(true);
   try {
-    cam = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 640 }, facingMode: 'user' }, audio: false });
+    cam = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 640 }, facingMode: 'user', ...pick('camId') }, audio: false });
+    camSel.refresh();
     if (bar?.video) bar.video.srcObject = cam;
     else Object.assign($('camPreview'), { srcObject: cam, hidden: false });
   } catch (e) {
@@ -243,9 +282,10 @@ async function openBubble() {
     showError('Caméra indisponible ou refusée.');
   }
 }
-function stopCam() {
+function stopCam(keep = false) {
   cam?.getTracks().forEach((t) => t.stop());
   cam = null;
+  if (keep) return;
   $('cam').checked = false;
   $('camPreview').hidden = true;
 }
@@ -261,6 +301,7 @@ $('pause').addEventListener('click', togglePause);
 $('stop').addEventListener('click', stop);
 $('go').addEventListener('click', goClick);
 $('float').addEventListener('click', floatClick);
+$('mute').addEventListener('click', toggleMute);
 $('cancel').addEventListener('click', () => {
   if (state === 'recording' || state === 'paused') {
     if (!confirm('Abandonner cet enregistrement ? La vidéo ne sera pas gardée.')) return;
@@ -320,7 +361,9 @@ async function start() {
 
   if ($('mic').checked) {
     try {
-      mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, ...pick('micId') } });
+      micSel.refresh();
+      startMeter();
     } catch {
       $('liveHint').textContent = 'Micro refusé : la vidéo est enregistrée sans votre voix.';
     }
@@ -426,9 +469,21 @@ function renderLive() {
   $('stop').hidden = ready || state === 'countdown';
   $('liveDot').classList.toggle('on', state === 'recording');
   $('cancel').hidden = false;
+  $('mute').hidden = !mic || state === 'countdown';
+  setIcon($('mute'), muted ? 'micOff' : 'mic');
+  $('mute').title = tr(muted ? 'Réactiver le micro' : 'Couper le micro');
+  $('mute').setAttribute('aria-label', $('mute').title);
+  $('mute').classList.toggle('off', muted);
+  $('meter').hidden = !mic;
   $('liveState').textContent = ready ? 'Prêt' : state === 'paused' ? 'En pause' : state === 'countdown' ? 'Préparez-vous…' : 'Enregistrement en cours';
   if (ready) $('timer').textContent = '0:00';
 }
+
+// Barres du niveau dans cette fenêtre, quand elle est visible.
+(function meterLoop() {
+  if (!document.hidden && !$('meter').hidden) paintMeter($('meter'), micLevel());
+  requestAnimationFrame(meterLoop);
+})();
 
 function update() {
   const t = fmtTime(elapsed());
@@ -486,7 +541,9 @@ function cleanup() {
   for (const s of [display, mic]) s?.getTracks().forEach((t) => t.stop());
   display = mic = null;
   audioCtx?.close().catch(() => {});
-  audioCtx = null;
+  meterCtx?.close().catch(() => {});
+  audioCtx = meterCtx = analyser = null;
+  muted = false;
   badge('');
 }
 
@@ -552,6 +609,8 @@ async function grabThumb() {
 chrome.runtime.onMessage.addListener((msg, _sender, send) => {
   if (msg?.type === 'ls-click') { if (state === 'recording' && _sender.tab?.active) addClick(msg); }
   else if (msg?.type === 'rec-status') send(status());
+  else if (msg?.type === 'rec-level') send(micLevel());
+  else if (msg?.type === 'rec-mute') { toggleMute(); send(status()); }
   else if (msg?.type === 'rec-main') mainAction();
   else if (msg?.type === 'rec-cancel') cancelRec();
   else if (msg?.type === 'rec-detach') detach();
