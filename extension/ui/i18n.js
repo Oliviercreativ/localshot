@@ -192,6 +192,14 @@ const DICT = {
   'Appareil par défaut': 'Default device', 'Micro utilisé': 'Microphone used', 'Caméra utilisée': 'Camera used',
   'Couper le micro': 'Mute microphone', 'Réactiver le micro': 'Unmute microphone',
   'Position libre': 'Free position', "Ou glissez la bulle sur l'aperçu.": 'Or drag the bubble on the preview.',
+  // Effet de clic sans autorisation (onglet de départ)
+  "Un cercle orange à chaque clic dans l'onglet enregistré, et les zooms automatiques du Studio": 'An orange circle on every click in the recorded tab, plus automatic zooms in the Studio',
+  "Un cercle orange à chaque clic dans l'onglet enregistré": 'An orange circle on every click in the recorded tab',
+  "Pendant un enregistrement, l'effet de clic fonctionne sans autorisation dans l'onglet où vous lancez la vidéo (icône LocalShot ou ⌥⇧R), tant que vous restez sur le même site.": 'While recording, the click effect works without any permission in the tab where you start the video (LocalShot icon or ⌥⇧R), as long as you stay on the same site.',
+  "Aussi sur les autres onglets et sites (Chrome demande l'accès à toutes les pages)": 'Also on other tabs and sites (Chrome asks for access to all pages)',
+  "L'accès n'est utilisé que pendant un enregistrement. Décochez pour le rendre à Chrome.": 'The access is only used while recording. Untick to give it back to Chrome.',
+  'Effet de clic arrêté : il ne suit pas un changement de site (voir Réglages).': 'Click effect stopped: it does not follow you to another site (see Settings).',
+  "Effet de clic impossible sur cette page : lancez l'enregistrement depuis l'icône LocalShot ou ⌥⇧R.": 'Click effect unavailable on this page: start recording from the LocalShot icon or ⌥⇧R.',
 };
 // Messages avec des parties variables.
 const PATTERNS = [

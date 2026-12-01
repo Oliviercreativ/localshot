@@ -6,7 +6,7 @@ Rien dans le code ne bloque la publication :
 
 - **Manifest V3**, aucun code chargé depuis Internet (pas de `eval`, pas de script distant), tout est dans le paquet.
 - **Un seul objectif** clair : capturer l'écran et l'enregistrer en vidéo.
-- **Permissions minimales** : aucune permission d'hôte obligatoire. L'accès aux pages (`http(s)://*/*`) est **facultatif** et demandé seulement pour l'effet de clic ou l'adresse du service de transcription.
+- **Permissions minimales** : aucune permission d'hôte obligatoire. L'accès aux pages (`http(s)://*/*`) est **facultatif** et demandé seulement pour l'effet de clic sur les autres onglets (option des Réglages), les annotations ou l'adresse du service de transcription. Dans l'onglet de départ, l'effet de clic passe par `activeTab`.
 - **Politique de confidentialité** prête : [PRIVACY.md](../PRIVACY.md).
 
 Points d'attention :
@@ -42,7 +42,7 @@ Points d'attention :
 - `downloads` : save captures to the user's Downloads folder when they click Download.
 - `unlimitedStorage` : screen recordings are large; they are stored locally in IndexedDB.
 - `sidePanel` : optional side panel with capture buttons and recent captures.
-- Hôtes facultatifs `http://*/*`, `https://*/*` : requested at runtime only (1) to draw click circles during a recording when the user enables "Click effect", and (2) for the single address of the transcription service entered by the user. Never requested at install.
+- Hôtes facultatifs `http://*/*`, `https://*/*` : requested at runtime only (1) to draw click circles on other tabs during a recording when the user enables it in Settings (in the starting tab, `activeTab` is used instead), and (2) for the single address of the transcription service entered by the user. Never requested at install.
 
 **Code distant** : « Non, je n'utilise pas de code distant ».
 

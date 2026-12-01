@@ -55,11 +55,12 @@ The video then opens in its own page and shows up in the gallery. MP4 when Chrom
 - Camera: when you record the **entire screen**, the bubble is filmed with it. For a tab or a window, the camera is
   recorded separately and shown over the video; you place, resize or hide it in the Studio, and it is added to the file on export.
 - Computer audio can only be captured for a **Chrome tab** (macOS limitation).
-- **Click effect**: an orange circle appears on every click in web pages open in Chrome
-  (not in other apps). This option asks Chrome once for access to pages: it is an **optional**
-  permission, used only while recording (the script is removed at the end) and handed back to Chrome
-  as soon as you untick the option. You can also remove it manually: right-click the LocalShot icon →
-  "Manage extension" → Site access. The position of each click (nothing else) is kept with the video for the Studio's automatic zooms.
+- **Click effect**: an orange circle appears on every click in the recorded page (not in other apps).
+  **No permission is asked**: it works in the tab where you start the recording (LocalShot icon or `⌥ ⇧ R`),
+  as long as you stay on the same site, thanks to the temporary access Chrome gives at that moment (`activeTab`).
+  To also show clicks on other tabs and sites, tick the option in Settings: Chrome then asks for access to pages,
+  used only while recording and handed back to Chrome as soon as you untick it. The script is removed at the end of
+  each recording. The position of each click (nothing else) is kept with the video for the Studio's automatic zooms.
 - The video is kept in memory while recording: about 30 MB per minute.
 
 On a video page:
@@ -93,8 +94,9 @@ The gallery and the side panel can be filtered by **All / Photos / Videos**.
 - Permissions: `activeTab` (only the tab where **you** click / use the shortcut),
   `scripting` (scrolling for full page, selection frame), `downloads` (downloading),
   `unlimitedStorage` (no storage limit for captures), `sidePanel` (the side panel, which shows no warning and grants no access to your pages).
-- Optional permission (only if you tick "Click effect"): access to pages, used only
-  during a video recording to draw clicks, and handed back to Chrome as soon as you untick the option.
+- Optional permission (only if you tick it in Settings, or pick an annotation tool while recording): access to pages,
+  used only during a video recording to draw clicks or annotations, and handed back to Chrome as soon as you untick it.
+  The click effect in the tab where you start recording needs no permission.
 - No network access by default: the extension can only reach the transcription service you set (optional),
   approved in a Chrome prompt. Full policy: [PRIVACY.md](PRIVACY.md).
 - No analytics, no account, no cloud.

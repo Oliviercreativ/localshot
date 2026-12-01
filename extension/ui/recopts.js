@@ -3,12 +3,11 @@
 import { svg } from './icons.js';
 
 const KEY = 'rec-prefs';
-const PAGES = { origins: ['http://*/*', 'https://*/*'] };
 const OPTS = [
   ['mic', 'mic', 'Micro', 'Votre voix'],
   ['cam', 'video', 'Caméra', 'Bulle ronde, à placer et régler dans le Studio'],
   ['sys', 'speaker', 'Son de l\'onglet', 'Le son de la page enregistrée'],
-  ['clicks', 'click', 'Effet de clic', 'Un cercle orange à chaque clic, et les zooms automatiques du Studio'],
+  ['clicks', 'click', 'Effet de clic', 'Un cercle orange à chaque clic dans l\'onglet enregistré, et les zooms automatiques du Studio'],
 ];
 
 // Popup seulement : piloter l'enregistrement depuis le panneau latéral plutôt que depuis le lecteur flottant.
@@ -36,8 +35,8 @@ export function deviceSelect(kind, key, cls) {
   return sel;
 }
 
-/** Monte les cases à cocher dans `box`. onError(message) si Chrome refuse l'accès aux pages (effet de clic). */
-export function mountRecOptions(box, { onError = () => {}, panel = false } = {}) {
+/** Monte les cases à cocher dans `box`. */
+export function mountRecOptions(box, { panel = false } = {}) {
   const prefs = readPrefs();
   const inputs = {};
   for (const [id, icon, name, hint] of panel ? [...OPTS, PANEL] : OPTS) {
@@ -53,21 +52,8 @@ export function mountRecOptions(box, { onError = () => {}, panel = false } = {})
     if (id === 'mic' || id === 'cam') box.append(deviceSelect(id === 'mic' ? 'audioinput' : 'videoinput', `${id}Id`, 'ro-dev'));
   }
   const save = () => localStorage.setItem(KEY, JSON.stringify({ ...readPrefs(), ...Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.checked])) }));
-  // L'effet de clic n'est coché que si Chrome a donné l'accès aux pages.
-  chrome.permissions.contains(PAGES).then((ok) => { if (!ok && inputs.clicks.checked) { inputs.clicks.checked = false; save(); } }).catch(() => {});
-  for (const [id, input] of Object.entries(inputs)) {
-    input.addEventListener('change', async () => {
-      // Enregistré tout de suite : la fenêtre d'autorisation de Chrome ferme le popup avant la réponse.
-      save();
-      if (id !== 'clicks') return;
-      if (!input.checked) { chrome.permissions.remove(PAGES).catch(() => {}); return; }
-      if (await chrome.permissions.contains(PAGES).catch(() => false)) return;
-      if (!(await chrome.permissions.request(PAGES).catch(() => false))) {
-        input.checked = false;
-        save();
-        onError('Sans l\'autorisation de Chrome, l\'effet de clic ne peut pas s\'afficher dans les pages.');
-      }
-    });
-  }
+  // L'effet de clic ne demande rien ici : il fonctionne dans l'onglet où l'enregistrement est lancé
+  // (accès temporaire de Chrome). L'accès à tous les sites, facultatif, se règle dans les Réglages.
+  for (const input of Object.values(inputs)) input.addEventListener('change', save);
   return inputs;
 }

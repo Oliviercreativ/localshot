@@ -37,24 +37,27 @@ $('mic').addEventListener('change', savePrefs);
 $('sys').addEventListener('change', savePrefs);
 
 // ---------- Effet de clic ----------
-// Demande une permission facultative (accès aux pages) uniquement si l'option est cochée.
-// Le script n'est injecté que pendant l'enregistrement, puis retiré.
+// Sans rien demander : le script n'est mis que dans l'onglet où l'enregistrement a été lancé (icône LocalShot ou
+// raccourci), grâce à l'accès temporaire « activeTab » que Chrome donne à ce moment-là, valable tant qu'on reste
+// sur le même site. Avec l'accès à tous les sites (facultatif, dans les Réglages), il est mis dans tous les onglets.
+// Dans les deux cas, il n'est présent que pendant l'enregistrement, puis retiré.
 const PAGES = { origins: ['http://*/*', 'https://*/*'] };
 // Accès aux pages (facultatif) : demandé pour l'effet de clic, ou au premier outil d'annotation choisi.
 let pagesOk = false;
 const syncPages = () => chrome.permissions.contains(PAGES).then((ok) => (pagesOk = ok)).catch(() => {});
 chrome.permissions.onAdded?.addListener(syncPages);
 chrome.permissions.onRemoved?.addListener(syncPages);
-chrome.permissions.contains(PAGES).then((ok) => { pagesOk = ok; $('clicks').checked = prefs.clicks && ok; });
-$('clicks').addEventListener('change', async (e) => {
-  if (e.target.checked && !(await chrome.permissions.request(PAGES).catch(() => false))) {
-    e.target.checked = false;
-    showError('Sans l\'autorisation de Chrome, l\'effet de clic ne peut pas s\'afficher dans les pages.');
-  }
-  // Option décochée : on rend l'accès aux pages, pour ne garder aucune autorisation inutile.
-  if (!e.target.checked && !drawGranted) chrome.permissions.remove(PAGES).catch(() => {});
-  savePrefs();
-});
+syncPages();
+$('clicks').checked = prefs.clicks;
+$('clicks').addEventListener('change', savePrefs);
+// Onglet où l'enregistrement est lancé : retenu tout de suite, tant que l'accès « activeTab » est valable.
+const LAUNCH_TAB = Number(new URLSearchParams(location.search).get('tab')) || null;
+let launchTab = null;
+async function rememberTab() {
+  if (LAUNCH_TAB && !launchTab) return void (launchTab = { id: LAUNCH_TAB });
+  const [t, self] = await Promise.all([activeTab(), chrome.tabs.getCurrent()]).catch(() => []);
+  if (t && t.id !== self?.id && state === 'idle') launchTab = t;
+}
 
 // ---------- Annotations pendant l'enregistrement ----------
 // Les outils sont toujours proposés pendant l'enregistrement. draw.js n'est injecté que dans l'onglet affiché
@@ -129,17 +132,43 @@ function stopDraw() {
   drawnTabs.clear();
   drawing = null;
   // Accès accordé seulement pour dessiner : on le rend à Chrome.
-  if (drawGranted && !$('clicks').checked) chrome.permissions.remove(PAGES).catch(() => {});
+  if (drawGranted) chrome.permissions.remove(PAGES).catch(() => {});
   drawGranted = false;
 }
 
 // clicksGen change à chaque arrêt : un démarrage encore en cours voit qu'il a été annulé et défait ce qu'il a fait.
 let clicksGen = 0;
 chrome.scripting.unregisterContentScripts({ ids: ['ls-clicks'] }).catch(() => {}); // reste d'une session interrompue
+const clickTabs = new Set(); // onglets où le script a été mis sans l'accès à tous les sites
+async function injectClicks(tabId) {
+  try {
+    await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, files: ['clicks.js'] });
+  } catch {
+    // Cadres d'autres sites refusés : au moins la page elle-même.
+    try { await chrome.scripting.executeScript({ target: { tabId }, files: ['clicks.js'] }); } catch { return false; }
+  }
+  return true;
+}
+// Même site, nouvelle page : le script est remis. Autre site : l'accès temporaire est perdu, on le signale.
+chrome.tabs.onUpdated.addListener(async (tabId, info) => {
+  if (info.status !== 'complete' || !clickTabs.has(tabId) || !['recording', 'paused', 'countdown'].includes(state)) return;
+  if (!(await injectClicks(tabId))) {
+    clickTabs.delete(tabId);
+    say('Effet de clic arrêté : il ne suit pas un changement de site (voir Réglages).');
+  }
+});
 async function startClicks() {
   const gen = ++clicksGen;
   const cancelled = () => gen !== clicksGen;
-  if (!$('clicks').checked || !(await chrome.permissions.contains(PAGES)) || cancelled()) return;
+  if (!$('clicks').checked || cancelled()) return;
+  if (!(await chrome.permissions.contains(PAGES).catch(() => false))) {
+    const tab = launchTab || (await activeTab());
+    if (cancelled() || !tab) return;
+    if (await injectClicks(tab.id)) clickTabs.add(tab.id);
+    else say('Effet de clic impossible sur cette page : lancez l\'enregistrement depuis l\'icône LocalShot ou ⌥⇧R.');
+    if (cancelled()) stopClicks();
+    return;
+  }
   try {
     await chrome.scripting.unregisterContentScripts({ ids: ['ls-clicks'] }).catch(() => {});
     if (cancelled()) return stopClicks();
@@ -154,6 +183,8 @@ async function startClicks() {
 // Retire toujours le script (sans dépendre d'un état qui pourrait être faux) et annule un démarrage en cours.
 async function stopClicks() {
   clicksGen++;
+  for (const id of clickTabs) chrome.tabs.sendMessage(id, { type: 'ls-clicks-off' }).catch(() => {});
+  clickTabs.clear();
   await chrome.scripting.unregisterContentScripts({ ids: ['ls-clicks'] }).catch(() => {});
   const tabs = await chrome.tabs.query({ url: ['http://*/*', 'https://*/*'] }).catch(() => []);
   for (const t of tabs) chrome.tabs.sendMessage(t.id, { type: 'ls-clicks-off' }).catch(() => {});
@@ -292,7 +323,17 @@ function stopCam(keep = false) {
 function closeBubble() { pip?.close(); pip = null; bar = null; pipCam = false; stopCam(); }
 $('cam').addEventListener('change', (e) => { savePrefs(); return e.target.checked ? openBubble() : closeBubble(); });
 
-const focusSelf = () => chrome.windows.getCurrent().then((w) => chrome.windows.update(w.id, { state: 'normal', focused: true })).catch(() => {});
+// Remet LocalShot au premier plan. Fenêtre à part : on la ressort du Dock. Onglet (Chrome en plein écran) :
+// on affiche l'onglet sans toucher à l'état de la fenêtre, pour ne pas sortir du plein écran.
+async function focusSelf() {
+  try {
+    const w = await chrome.windows.getCurrent();
+    if (w.type === 'popup') return void (await chrome.windows.update(w.id, { state: 'normal', focused: true }));
+    const t = await chrome.tabs.getCurrent();
+    if (t) await chrome.tabs.update(t.id, { active: true });
+    await chrome.windows.update(w.id, { focused: true });
+  } catch {}
+}
 const hideSelf = () => chrome.windows.getCurrent().then((w) => w.type === 'popup' && chrome.windows.update(w.id, { state: 'minimized' })).catch(() => {});
 
 // ---------- Enregistrement ----------
@@ -324,6 +365,7 @@ async function goClick() {
 
 async function start() {
   if (state !== 'idle') return;
+  rememberTab();
   showError('');
   // Caméra cochée mais pas encore ouverte (préférence du popup) : ce clic permet de l'ouvrir.
   if ($('cam').checked && !cam && navigator.userActivation?.isActive) await openBubble();
@@ -634,7 +676,7 @@ function syncPrefs() {
   const p = JSON.parse(localStorage.getItem('rec-prefs') || '{}');
   if ('mic' in p) $('mic').checked = p.mic;
   if ('sys' in p) $('sys').checked = p.sys;
-  if ('clicks' in p) $('clicks').checked = p.clicks && pagesOk;
+  if ('clicks' in p) $('clicks').checked = p.clicks;
 }
 addEventListener('storage', (e) => e.key === 'rec-prefs' && syncPrefs());
 
@@ -645,5 +687,5 @@ if (AUTO) {
   $('go').hidden = $('pause').hidden = $('stop').hidden = $('float').hidden = true;
   $('timer').textContent = '0:00';
   $('liveState').textContent = 'Choisissez quoi enregistrer dans la fenêtre de Chrome…';
-  chrome.permissions.contains(PAGES).then((ok) => { pagesOk = ok; $('clicks').checked = prefs.clicks && ok; }).finally(start);
+  start();
 }

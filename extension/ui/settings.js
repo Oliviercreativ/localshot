@@ -100,3 +100,15 @@ for (const b of document.querySelectorAll('.restore-btn')) {
     }
   });
 }
+
+// ---------- Effet de clic sur tous les sites (facultatif) ----------
+const PAGES = { origins: ['http://*/*', 'https://*/*'] };
+const showSites = () => chrome.permissions.contains(PAGES).then((ok) => ($('allSites').checked = ok)).catch(() => {});
+showSites();
+chrome.permissions.onAdded?.addListener(showSites);
+chrome.permissions.onRemoved?.addListener(showSites);
+$('allSites').addEventListener('change', async (e) => {
+  if (e.target.checked) await chrome.permissions.request(PAGES).catch(() => false);
+  else await chrome.permissions.remove(PAGES).catch(() => false);
+  showSites();
+});
