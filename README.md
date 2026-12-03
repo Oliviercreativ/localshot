@@ -43,7 +43,9 @@ Popup → **« Enregistrer une vidéo »** (Record a video), or `⌥ ⇧ R`. A s
 - options for **Microphone**, **Camera** (floating bubble, always on top), **Tab audio** and **Click effect**;
   with several microphones or cameras, pick the one to use under its option;
 - **Choose what to record**: Chrome asks for a tab, a window or the entire screen;
-- 3-2-1 countdown, then the window minimizes to the Dock;
+- 3-2-1 countdown, then the window minimizes to the Dock. A small floating bar stays on top: time, pause, stop
+  (plus mute and a pen button that unfolds the annotation tools);
+- recording a window or the entire screen closes the side panel so it is not filmed (a Chrome tab never contains it);
 - to stop: the ■ button in the bubble, the LocalShot popup, `⌥ ⇧ R`, or Chrome's "Stop sharing".
   Pause is available in the bubble and in the recording window.
 - while recording, live bars show the **microphone level** (to spot a silent mic right away), and a button **mutes the microphone**

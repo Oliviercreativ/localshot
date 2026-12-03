@@ -200,6 +200,8 @@ const DICT = {
   "L'accès n'est utilisé que pendant un enregistrement. Décochez pour le rendre à Chrome.": 'The access is only used while recording. Untick to give it back to Chrome.',
   'Effet de clic arrêté : il ne suit pas un changement de site (voir Réglages).': 'Click effect stopped: it does not follow you to another site (see Settings).',
   "Effet de clic impossible sur cette page : lancez l'enregistrement depuis l'icône LocalShot ou ⌥⇧R.": 'Click effect unavailable on this page: start recording from the LocalShot icon or ⌥⇧R.',
+  'Annoter la page': 'Annotate the page', 'Masquer les annotations': 'Hide annotation tools',
+  'Le panneau latéral est fermé pour ne pas être filmé : cliquez sur « Démarrer », les commandes seront dans la barre flottante.': 'The side panel is closed so it is not filmed: click “Start”, the controls will be in the floating bar.',
 };
 // Messages avec des parties variables.
 const PATTERNS = [

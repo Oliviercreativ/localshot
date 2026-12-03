@@ -253,7 +253,7 @@ async function openPip(withCam) {
   if (pip) return true;
   if (!('documentPictureInPicture' in window)) return false;
   try {
-    pip = await documentPictureInPicture.requestWindow(withCam ? { width: 240, height: 240 } : { width: 420, height: 176 });
+    pip = await documentPictureInPicture.requestWindow(withCam ? { width: 240, height: 240 } : { width: 330, height: 52 });
   } catch (e) {
     console.warn('LocalShot fenêtre flottante :', e);
     pip = null;
@@ -292,6 +292,20 @@ function mainAction() { return state === 'ready' ? begin() : togglePause(); }
 async function sidePanelOpen() {
   try { return (await chrome.runtime.getContexts({ contextTypes: ['SIDE_PANEL'] })).length > 0; } catch { return false; }
 }
+
+// Panneau latéral fermé pour l'enregistrement d'une fenêtre ou de l'écran. Chrome récent : sidePanel.close().
+// Sinon, on le désactive le temps de l'enregistrement (il se ferme), puis on le réactive.
+let panelOff = false;
+async function hidePanel() {
+  const win = targetWin || (await chrome.windows.getLastFocused({ windowTypes: ['normal'] }).catch(() => null))?.id;
+  try { if (chrome.sidePanel?.close && win) return void (await chrome.sidePanel.close({ windowId: win })); } catch (e) { console.warn('LocalShot panneau :', e); }
+  try { await chrome.sidePanel.setOptions({ enabled: false }); panelOff = true; } catch (e) { console.warn('LocalShot panneau :', e); }
+}
+function restorePanel() {
+  if (panelOff) chrome.sidePanel.setOptions({ enabled: true }).catch(() => {});
+  panelOff = false;
+}
+chrome.sidePanel?.setOptions({ enabled: true }).catch(() => {}); // reste d'un enregistrement interrompu
 
 // Ferme la barre seule ; la bulle caméra, elle, reste ouverte avec sa barre masquée.
 function closeBar() {
@@ -375,7 +389,7 @@ async function start() {
   const withSys = $('sys').checked;
   // Commandes : dans le panneau latéral s'il est ouvert, sinon dans une barre flottante.
   // Celle-ci s'ouvre tout de suite : Chrome ne l'autorise que juste après un clic.
-  const withPanel = await sidePanelOpen();
+  let withPanel = await sidePanelOpen();
   const hasBar = (pip && true) || (!withPanel && await openPip(false));
   try {
     display = await navigator.mediaDevices.getDisplayMedia({
@@ -415,6 +429,13 @@ async function start() {
   const st = vTrack.getSettings();
   size = { width: st.width || 0, height: st.height || 0 };
   surface = st.displaySurface || 'browser';
+  // Fenêtre ou écran entier : le panneau latéral serait filmé. On le ferme ; les commandes passent dans la barre
+  // flottante, qui s'ouvre au clic sur « Démarrer » dans cette fenêtre. (Un onglet seul ne contient jamais le panneau.)
+  if (withPanel && surface !== 'browser') {
+    await hidePanel();
+    withPanel = await sidePanelOpen();
+    $('liveHint').textContent = `${$('liveHint').textContent} Le panneau latéral est fermé pour ne pas être filmé : cliquez sur « Démarrer », les commandes seront dans la barre flottante.`.trim();
+  }
   vTrack.addEventListener('ended', stop); // bouton « Arrêter le partage » de Chrome
   if (cam && surface !== 'monitor') {
     $('liveHint').textContent = `${$('liveHint').textContent} La caméra est enregistrée à part : vous la placerez dans le Studio.`.trim();
@@ -578,6 +599,7 @@ function stop() {
 }
 
 function cleanup() {
+  restorePanel();
   stopClicks();
   stopDraw();
   for (const s of [display, mic]) s?.getTracks().forEach((t) => t.stop());
@@ -669,7 +691,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, send) => {
 addEventListener('beforeunload', (e) => {
   if (['ready', 'countdown', 'recording', 'paused'].includes(state)) e.preventDefault();
 });
-addEventListener('pagehide', () => { if (state !== 'saving') badge(''); stopClicks(); stopDraw(); pip?.close(); });
+addEventListener('pagehide', () => { if (state !== 'saving') badge(''); restorePanel(); stopClicks(); stopDraw(); pip?.close(); });
 
 // Préférences changées dans le popup ou le panneau latéral pendant que cette fenêtre est ouverte.
 function syncPrefs() {

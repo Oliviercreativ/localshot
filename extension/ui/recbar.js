@@ -11,12 +11,6 @@ export const BAR_CSS = `
   .bar{display:flex;gap:6px;align-items:center}
   body.cam .bar{position:fixed;left:6px;right:6px;bottom:6px;justify-content:center;flex-wrap:wrap;opacity:0;transition:opacity .15s}
   body.cam:hover .bar,body.cam.show .bar,body.cam .bar:focus-within{opacity:1}
-  body.solo{background:#0f172a;padding:14px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px}
-  body.solo .bar{display:flex;flex-direction:column;align-items:stretch;gap:10px;height:auto;padding:0}
-  body.solo .top{display:flex;align-items:center;gap:8px;font-size:14px}
-  body.solo .top .t{margin-left:auto;font:700 22px/1 ui-monospace,Menlo,monospace;min-width:0}
-  .btns{display:flex;gap:6px}
-  body.solo .btns button{flex:1;justify-content:center;padding:9px 6px;font-size:13px}
   body.cam .top .lab{display:none}
   .st{display:flex;align-items:center;gap:7px;background:rgba(15,23,42,.85);padding:6px 9px;border-radius:8px}
   .dot{width:9px;height:9px;border-radius:50%;background:#94a3b8;flex:none}
@@ -38,9 +32,6 @@ export const BAR_CSS = `
   body.cam .ico{margin:0}
   .tools .ico{margin:0;width:16px;height:16px}
   .tools{display:flex;gap:4px;align-items:center}
-  body.solo .tools{padding-top:10px;border-top:1px solid rgba(255,255,255,.12)}
-  body.solo .tools .clear{margin-left:auto}
-  body.solo .note{height:auto;padding:0}
   body.cam .tools{position:fixed;left:6px;right:6px;top:6px;justify-content:center;flex-wrap:wrap;opacity:0;transition:opacity .15s}
   body.cam:hover .tools,body.cam.show .tools,body.cam .tools:focus-within{opacity:1}
   .tools button{padding:5px 7px;font-size:15px;line-height:1;min-width:30px}
@@ -56,7 +47,22 @@ export const BAR_CSS = `
   .meter i:nth-child(1){height:30%}.meter i:nth-child(2){height:45%}.meter i:nth-child(3){height:60%}.meter i:nth-child(4){height:80%}.meter i:nth-child(5){height:100%}
   .meter i.on{background:#22c55e}
   button.mute.off{background:#fff;color:#b91c1c}
-  button.mute .lbl{display:none}button.mute .ico{margin:0}body.solo .btns button.mute{flex:none;padding-inline:11px}
+  button.mute .lbl{display:none}button.mute .ico{margin:0}
+  /* Barre seule : une ligne discrète, temps + boutons ronds (icônes seules) */
+  body.solo{padding:8px 10px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px}
+  body.solo .bar{gap:6px}
+  body.solo .grow{flex:1}
+  body.solo .t{font:700 16px/1 ui-monospace,Menlo,monospace;min-width:44px}
+  body.solo button{width:34px;height:34px;padding:0;justify-content:center;border-radius:50%}
+  body.solo button .lbl{display:none}
+  body.solo button .ico{margin:0}
+  body.solo button.pen[aria-pressed=true]{background:#f97316}
+  body.solo .tools{gap:3px}
+  body.solo .tools button{width:26px;height:26px;min-width:0;border-radius:7px}
+  body.solo .tools .ico{width:15px;height:15px}
+  body.solo .tools .sw{width:18px;height:18px;border-radius:50%}
+  body.solo .tools .sep{margin:0 1px}
+  body.solo .note{position:fixed;inset:0;height:auto;padding:6px 12px;background:#0f172a;font-size:12px;line-height:1.3}
   [hidden]{display:none!important}`;
 
 export const ACTIVE = ['ready', 'countdown', 'recording', 'paused'];
@@ -94,11 +100,11 @@ export function mountBar(doc, { cam = false, onMain, onStop, onCancel, onDraw, o
     (cam
       ? '<div class="bar" hidden><span class="st top" role="timer"><span class="dot"></span><span class="t">0:00</span>' + METER + '</span>' +
         '<button class="mute" hidden></button><button class="main"></button><button class="stop"></button><button class="x"></button></div>'
-      : '<div class="bar" hidden><div class="top"><span class="dot"></span><span class="lab"></span>' + METER + '<span class="t" role="timer">0:00</span></div>' +
-        '<div class="btns"><button class="mute" hidden></button><button class="main"></button><button class="stop"></button><button class="x"></button></div></div>') +
+      : '<div class="bar" hidden><span class="dot"></span><span class="t" role="timer">0:00</span>' + METER + '<span class="grow"></span>' +
+        '<button class="mute" hidden></button><button class="pen" hidden></button><button class="main"></button><button class="stop"></button><button class="x"></button></div>') +
     '<div class="tools" hidden></div><div class="note" role="status" hidden></div>';
   const q = (sel) => doc.querySelector(sel);
-  const ui = { lab: q('.lab'), video: q('video'), cd: q('.cd'), bar: q('.bar'), dot: q('.dot'), t: q('.t'), main: q('.main'), mute: q('.mute'), meter: q('.meter'), stop: q('.stop'), x: q('.x'), tools: q('.tools'), note: q('.note') };
+  const ui = { lab: q('.lab'), video: q('video'), cd: q('.cd'), bar: q('.bar'), dot: q('.dot'), t: q('.t'), main: q('.main'), mute: q('.mute'), pen: q('.pen'), meter: q('.meter'), stop: q('.stop'), x: q('.x'), tools: q('.tools'), note: q('.note') };
   // Outils : un clic sur l'outil actif arrête de dessiner (la page redevient cliquable).
   const mk = (cls, text, label, fn) => {
     const b = doc.createElement('button');
@@ -126,6 +132,15 @@ export function mountBar(doc, { cam = false, onMain, onStop, onCancel, onDraw, o
   mk('clear', 'eraser', tr('Effacer les annotations'), () => onClear?.());
   let last = { state: 'idle' };
   let sureTimer;
+  // Barre seule : les outils d'annotation sont repliés derrière le bouton crayon ; la fenêtre grandit pour les montrer.
+  let toolsOpen = false;
+  const setTools = (open) => {
+    if (open === toolsOpen) return;
+    toolsOpen = open;
+    try { doc.defaultView.resizeBy(0, open ? 48 : -48); } catch {}
+    render(last);
+  };
+  ui.pen?.addEventListener('click', () => setTools(!toolsOpen));
 
   ui.main.addEventListener('click', () => onMain(last.state));
   ui.stop.addEventListener('click', () => onStop());
@@ -160,7 +175,14 @@ export function mountBar(doc, { cam = false, onMain, onStop, onCancel, onDraw, o
     }
     ui.note.hidden = !st.note;
     ui.note.textContent = st.note ? tr(st.note) : '';
-    ui.tools.hidden = !!st.note || !active || !st.draw || !['recording', 'paused'].includes(state);
+    const canDraw = active && !!st.draw && ['recording', 'paused'].includes(state);
+    if (!canDraw && toolsOpen) setTools(false);
+    ui.tools.hidden = !!st.note || !canDraw || (!cam && !toolsOpen);
+    if (ui.pen) {
+      ui.pen.hidden = !canDraw;
+      setLabel(ui.pen, 'pen', tr(toolsOpen ? 'Masquer les annotations' : 'Annoter la page'));
+      ui.pen.setAttribute('aria-pressed', String(toolsOpen));
+    }
     if (st.draw) {
       for (const b of toolBtns) b.setAttribute('aria-pressed', String(b.dataset.id === st.draw.tool));
       for (const b of swBtns) b.setAttribute('aria-pressed', String(b.dataset.c === st.draw.color));
@@ -184,6 +206,8 @@ export function mountBar(doc, { cam = false, onMain, onStop, onCancel, onDraw, o
     ui.stop.hidden = state === 'ready' || state === 'countdown';
     setLabel(ui.stop, 'stop', tr('Terminer'));
     if (!ui.x.classList.contains('sure')) setLabel(ui.x, 'x', tr('Annuler'));
+    // Barre seule : pendant l'enregistrement, seulement temps, pause et arrêt (Annuler reste dans le panneau et la fenêtre).
+    if (!cam) ui.x.hidden = state !== 'ready';
   }
 
   return { render, video: ui.video };
