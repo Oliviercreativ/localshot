@@ -9,10 +9,9 @@ async function showSave() {
   const c = saveConf();
   for (const r of document.querySelectorAll('[name=saveMode]')) r.checked = r.value === c.mode;
   $('sub').value = c.sub;
-  $('auto').checked = c.auto;
   $('folderName').textContent = c.folderName ? `: « ${c.folderName} »` : '';
   const where = c.mode === 'folder' && c.folderName ? `le dossier « ${c.folderName} »` : `Téléchargements${c.sub ? '/' + c.sub : ''}`;
-  let msg = `Les fichiers seront enregistrés dans ${where}.`;
+  let msg = `Chaque capture et vidéo est enregistrée dans ${where}.`;
   if (c.mode === 'folder' && (await folderAccess()) === 'prompt') msg += ' Chrome redemandera l\'autorisation au prochain enregistrement (après un redémarrage, par exemple).';
   $('saveStatus').textContent = msg;
 }
@@ -33,7 +32,6 @@ $('pick').addEventListener('click', async (e) => {
   showSave();
 });
 $('sub').addEventListener('change', () => { setSaveConf({ sub: cleanSub($('sub').value) }); showSave(); });
-$('auto').addEventListener('change', () => { setSaveConf({ auto: $('auto').checked }); showSave(); });
 showSave();
 
 // ---------- Sous-titres automatiques ----------

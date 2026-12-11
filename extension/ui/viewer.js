@@ -82,7 +82,7 @@ if (!c) {
   const banner = $('saveBanner');
   const hideSaveBanner = () => (banner.hidden = true);
   async function autoSave(interactive) {
-    if (!saveConf().auto || c.savedAt) return;
+    if (c.savedAt) return; // chaque capture et vidéo est écrite dans le dossier choisi
     const r = await saveCapture(c, { interactive }).catch((e) => ({ error: e.message }));
     if (r.where) { hideSaveBanner(); if (interactive) toast(`Enregistré dans ${r.where}`); }
     else if (r.needsAccess) {

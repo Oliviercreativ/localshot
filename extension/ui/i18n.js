@@ -146,9 +146,8 @@ const DICT = {
   // Réglages
   'Réglages — LocalShot': 'Settings — LocalShot', '← Galerie': '← Gallery', 'Dossier de sauvegarde': 'Save folder',
   'Dans Téléchargements': 'In Downloads', ', sous-dossier :': ', subfolder:', 'Dans un dossier de mon choix': 'In a folder of my choice', 'Choisir un dossier…': 'Choose a folder…',
-  'Enregistrer automatiquement chaque nouvelle capture et vidéo dans ce dossier': 'Automatically save every new capture and video to this folder',
-  'Où LocalShot enregistre vos captures et vidéos sur l\'ordinateur (bouton « Télécharger », « Tout télécharger » et sauvegarde automatique). Une copie sur le disque les protège aussi si l\'extension est désinstallée.':
-    'Where LocalShot saves your captures and videos on the computer (Download, Download all and auto-save). A copy on disk also protects them if the extension is uninstalled.',
+  'Où LocalShot enregistre vos captures et vidéos sur l\'ordinateur (à chaque nouvelle capture, vidéo ou modification). Une copie sur le disque les protège aussi si l\'extension est désinstallée.':
+    'Where LocalShot saves your captures and videos on the computer (every new capture, video or edit). A copy on disk also protects them if the extension is uninstalled.',
   'Aucun dossier choisi': 'No folder chosen', 'Sous-titres automatiques': 'Automatic captions', 'Service': 'Service', 'Aucun (désactivé)': 'None (off)',
   'Adresse de l\'API': 'API address', '(compatible OpenAI : /v1/audio/transcriptions)': '(OpenAI-compatible: /v1/audio/transcriptions)', 'Modèle': 'Model',
   'Clé API': 'API key', 'Langue': 'Language', '(facultatif, ex. fr ; vide = détection automatique)': '(optional, e.g. en; empty = auto-detect)',
@@ -214,8 +213,8 @@ const PATTERNS = [
   [/^Enregistré dans dossier « (.+) »$/, (m) => `Saved to folder “${m[1]}”`],
   [/^(GIF|MP4|WEBM) enregistré dans (.+)$/, (m) => `${m[1]} saved to ${m[2].replace('Téléchargements', 'Downloads').replace(/dossier « (.+) »/, 'folder “$1”')}`],
   [/^GIF enregistré dans (.+)$/, (m) => `GIF saved to ${m[1].replace('Téléchargements', 'Downloads').replace(/dossier « (.+) »/, 'folder “$1”')}`],
-  [/^Les fichiers seront enregistrés dans Téléchargements(.*)\.(.*)$/, (m) => `Files will be saved to Downloads${m[1]}.${tr(m[2])}`],
-  [/^Les fichiers seront enregistrés dans le dossier « (.+) »\.(.*)$/, (m) => `Files will be saved to the folder “${m[1]}”.${tr(m[2])}`],
+  [/^Chaque capture et vidéo est enregistrée dans Téléchargements(.*)\.(.*)$/, (m) => `Every capture and video is saved to Downloads${m[1]}.${tr(m[2])}`],
+  [/^Chaque capture et vidéo est enregistrée dans le dossier « (.+) »\.(.*)$/, (m) => `Every capture and video is saved to the folder “${m[1]}”.${tr(m[2])}`],
   [/^Dossier « (.+) » choisi$/, (m) => `Folder “${m[1]}” chosen`],
   [/^: « (.+) »$/, (m) => `: “${m[1]}”`],
   [/^Supprimer « (.+) » \?( Son fichier sur l'ordinateur sera aussi supprimé\.)? Cette action est définitive\.$/, (m) => `Delete “${m[1]}”?${m[2] ? ' Its file on your computer will be deleted too.' : ''} This cannot be undone.`],

@@ -12,8 +12,8 @@ const STORE = 'kv';
 export function saveConf() {
   try {
     const c = JSON.parse(localStorage.getItem(CONF_KEY) || '{}');
-    return { mode: c.mode === 'folder' ? 'folder' : 'downloads', sub: cleanSub(c.sub ?? 'LocalShot'), auto: !!c.auto, folderName: c.folderName || '' };
-  } catch { return { mode: 'downloads', sub: 'LocalShot', auto: false, folderName: '' }; }
+    return { mode: c.mode === 'folder' ? 'folder' : 'downloads', sub: cleanSub(c.sub ?? 'LocalShot'), folderName: c.folderName || '' };
+  } catch { return { mode: 'downloads', sub: 'LocalShot', folderName: '' }; }
 }
 export const setSaveConf = (patch) => localStorage.setItem(CONF_KEY, JSON.stringify({ ...saveConf(), ...patch }));
 

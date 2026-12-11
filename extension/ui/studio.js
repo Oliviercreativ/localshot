@@ -776,7 +776,7 @@ async function screenshot() {
   const blob = await new Promise((r) => view.toBlob(r, 'image/png'));
   if (!blob) return toast(tr('Capture impossible'), 'error');
   const at = fmt(srcToOut(v.currentTime));
-  await addCapture({
+  const shot = {
     id: newId(),
     title: `${c.title} — ${tr('image à')} ${at}`.slice(0, 300),
     sourceUrl: '',
@@ -787,7 +787,9 @@ async function screenshot() {
     createdAt: new Date().toISOString(),
     blob,
     thumb: await makeThumb(view),
-  });
+  };
+  await addCapture(shot);
+  await saveCapture(shot, { fallback: true }).catch((e) => console.warn('LocalShot enregistrement :', e));
   toast(`${tr('Capture d\'écran enregistrée dans la galerie')} (${at})`);
 }
 $('shot').addEventListener('click', screenshot);

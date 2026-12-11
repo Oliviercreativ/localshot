@@ -20,8 +20,7 @@
     <h1>Réglages</h1>
 
     <h2>Dossier de sauvegarde</h2>
-    <p class="muted">Où LocalShot enregistre vos captures et vidéos sur l'ordinateur (bouton « Télécharger », « Tout télécharger »
-      et sauvegarde automatique). Une copie sur le disque les protège aussi si l'extension est désinstallée.</p>
+    <p class="muted">Où LocalShot enregistre vos captures et vidéos sur l'ordinateur (à chaque nouvelle capture, vidéo ou modification). Une copie sur le disque les protège aussi si l'extension est désinstallée.</p>
     <div class="choices">
       <label class="choice"><input type="radio" name="saveMode" value="downloads">
         <span><b>Dans Téléchargements</b>, sous-dossier&nbsp;:
@@ -30,7 +29,6 @@
         <span><b>Dans un dossier de mon choix</b> <span id="folderName" class="muted"></span>
           <button id="pick" class="btn" type="button">Choisir un dossier…</button></span></label>
     </div>
-    <label class="check"><input id="auto" type="checkbox"> Enregistrer automatiquement chaque nouvelle capture et vidéo dans ce dossier</label>
     <p id="saveStatus" class="hint"></p>
     <p class="row"><button class="btn restore-btn" type="button">Restaurer depuis un dossier…</button>
       <span class="muted">Après une réinstallation : relit le dossier et remet les captures et vidéos manquantes (sans doublons).</span></p>
