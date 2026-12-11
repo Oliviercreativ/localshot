@@ -1122,6 +1122,9 @@ $('export').addEventListener('click', async () => {
       originalMeta: c.originalMeta || { duration: c.duration, mime: c.mime, width: c.width, height: c.height, thumb: c.thumb, captions: c.captions },
       edit: P, draft: null, captions, editedAt: new Date().toISOString(), savedAt: null,
     });
+    // L'export est fini : on lève la garde avant de partir, sinon Chrome demande « Quitter le site ? ».
+    $('exporting').hidden = true;
+    exporting = false;
     location.href = `viewer.html?id=${encodeURIComponent(id)}`;
   } catch (e) {
     console.warn('LocalShot export :', e);
