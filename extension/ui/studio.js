@@ -5,6 +5,7 @@
 import { getCapture, updateCapture, addCapture, newId } from '../db.js';
 import { toast, makeThumb } from './common.js';
 import { tr } from './i18n.js';
+import { saveCapture } from './savefolder.js';
 import { svg, setIcon } from './icons.js';
 
 const $ = (id) => document.getElementById(id);
@@ -1122,6 +1123,9 @@ $('export').addEventListener('click', async () => {
       originalMeta: c.originalMeta || { duration: c.duration, mime: c.mime, width: c.width, height: c.height, thumb: c.thumb, captions: c.captions },
       edit: P, draft: null, captions, editedAt: new Date().toISOString(), savedAt: null,
     });
+    // Le fichier monté est aussi écrit sur l'ordinateur (Téléchargements/LocalShot ou le dossier choisi),
+    // à la place de l'ancien fichier de cette vidéo s'il y en avait un.
+    await saveCapture(c, { fallback: true }).catch((e) => console.warn('LocalShot enregistrement :', e));
     // L'export est fini : on lève la garde avant de partir, sinon Chrome demande « Quitter le site ? ».
     $('exporting').hidden = true;
     exporting = false;
